@@ -63,22 +63,22 @@ export const Navbar: React.FC = () => {
         <nav
           ref={navRef}
           aria-label="Main"
-          className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-2"
+          className="max-w-[1440px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-2"
         >
           {/* Left: Brand Logo + Dropdown Triggers */}
-          <div className="flex items-center gap-8 lg:gap-11 min-w-0">
+          <div className="flex items-center gap-6 min-w-0">
             <Link to="/" className="shrink-0 focus:outline-none" aria-label="Busy Players Home">
-              <BusyPlayersLogo variant="dark" className="h-[28px] sm:h-[34px] lg:h-[40px] w-auto" />
+              <BusyPlayersLogo variant="dark" className="h-[28px] sm:h-[32px] lg:h-[34px] w-auto" />
             </Link>
 
-            <div className="hidden lg:flex items-center gap-10">
+            <div className="hidden lg:flex items-center gap-6">
               {/* Discover Dropdown */}
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setOpenMenu((prev) => (prev === 'discover' ? null : 'discover'))}
                   aria-expanded={openMenu === 'discover'}
-                  className="inline-flex items-center gap-2.5 text-[14px] font-medium text-[#111827] hover:text-[#0369A1] transition-colors py-2"
+                  className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#111827] hover:text-[#0369A1] transition-colors py-2"
                 >
                   <span>Discover</span>
                   <ChevronDown
@@ -113,7 +113,7 @@ export const Navbar: React.FC = () => {
                   type="button"
                   onClick={() => setOpenMenu((prev) => (prev === 'activity' ? null : 'activity'))}
                   aria-expanded={openMenu === 'activity'}
-                  className="inline-flex items-center gap-2.5 text-[14px] font-medium text-[#111827] hover:text-[#0369A1] transition-colors py-2"
+                  className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#111827] hover:text-[#0369A1] transition-colors py-2"
                 >
                   <span>Activity</span>
                   <ChevronDown
