@@ -319,19 +319,26 @@ export const JoinPage: React.FC = () => {
   const parsedRole: RoleType =
     initialRole === 'coach' || initialRole === 'academy' ? initialRole : 'athlete';
 
-  const { user, setAuthSession } = useAuth();
+  const { setAuthSession } = useAuth();
   const [role, setRole] = useState<RoleType>(parsedRole);
   const [name, setName] = useState(searchParams.get('name') || '');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [sport, setSport] = useState('Baseball');
   const [careerLevel, setCareerLevel] = useState('amateur');
   const [coachGrade, setCoachGrade] = useState('club_school');
   const [academyLevel, setAcademyLevel] = useState('Club/Travel');
   const [errorMsg, setErrorMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [createdUser, setCreatedUser] = useState(false);
+
+  // OTP step
+  const [step, setStep] = useState<'form' | 'otp'>('form');
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const otpInputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
     const paramRole = searchParams.get('role');
@@ -342,24 +349,41 @@ export const JoinPage: React.FC = () => {
     if (paramName) setName(paramName);
   }, [searchParams]);
 
+  useEffect(() => {
+    if (step === 'otp') {
+      window.setTimeout(() => otpInputRefs.current[0]?.focus(), 50);
+    }
+  }, [step]);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = window.setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendCooldown]);
+
+  // Password rule checks
+  const pwRules = [
+    { label: 'At least 8 characters', ok: password.length >= 8 },
+    { label: 'One uppercase letter', ok: /[A-Z]/.test(password) },
+    { label: 'One lowercase letter', ok: /[a-z]/.test(password) },
+    { label: 'One number', ok: /\d/.test(password) },
+    { label: 'One special character (@$!%*?&)', ok: /[@$!%*?&]/.test(password) },
+  ];
+  const allRulesPass = pwRules.every((r) => r.ok);
+  const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword;
   const strength = getPasswordStrength(password);
+
+  const otpCode = otpDigits.join('');
+  const isOtpReady = /^\d{6}$/.test(otpCode);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (name.trim().length < 2) {
-      setErrorMsg('Please enter your first and last name.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setErrorMsg('Please enter a valid email address.');
-      return;
-    }
-    if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters.');
-      return;
-    }
+    if (name.trim().length < 2) { setErrorMsg('Please enter your first and last name.'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErrorMsg('Please enter a valid email address.'); return; }
+    if (!allRulesPass) { setErrorMsg('Please meet all password requirements.'); return; }
+    if (!passwordsMatch) { setErrorMsg('Passwords do not match.'); return; }
 
     setSubmitting(true);
     try {
@@ -370,7 +394,7 @@ export const JoinPage: React.FC = () => {
         body: JSON.stringify({
           role,
           fullName: name.trim(),
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
           password,
           sport,
           gradYear: null,
@@ -380,72 +404,185 @@ export const JoinPage: React.FC = () => {
       });
 
       const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Could not create account.');
-        return;
-      }
+      if (!res.ok) { setErrorMsg(data.error || 'Could not create account.'); return; }
 
-      setAuthSession(data.user, data.token);
-      setCreatedUser(true);
+      setOtpDigits(['', '', '', '', '', '']);
+      setResendCooldown(60);
+      setStep('otp');
     } catch {
-      setErrorMsg('Unable to reach server. Make sure the backend API is running.');
+      setErrorMsg('Unable to reach server. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const activeUser = createdUser ? user : null;
+  const handleOtpDigitChange = (index: number, rawValue: string) => {
+    const digits = rawValue.replace(/\D/g, '');
+    if (digits.length > 1) {
+      // Handle paste into single box
+      const next = [...otpDigits];
+      digits.split('').forEach((d, i) => { if (index + i < 6) next[index + i] = d; });
+      setOtpDigits(next);
+      otpInputRefs.current[Math.min(index + digits.length - 1, 5)]?.focus();
+    } else {
+      setOtpDigits((prev) => { const n = [...prev]; n[index] = digits; return n; });
+      if (digits && index < 5) otpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) otpInputRefs.current[index - 1]?.focus();
+    if (e.key === 'ArrowLeft' && index > 0) otpInputRefs.current[index - 1]?.focus();
+    if (e.key === 'ArrowRight' && index < 5) otpInputRefs.current[index + 1]?.focus();
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6).split('');
+    const next = ['', '', '', '', '', ''];
+    pasted.forEach((d, i) => { next[i] = d; });
+    setOtpDigits(next);
+    otpInputRefs.current[Math.min(pasted.length - 1, 5)]?.focus();
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          role,
+          fullName: name.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+          sport,
+          gradYear: null,
+          programLevel:
+            role === 'coach' ? coachGrade : role === 'academy' ? academyLevel : careerLevel,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setErrorMsg(data.error || 'Could not resend OTP.'); return; }
+      setOtpDigits(['', '', '', '', '', '']);
+      setResendCooldown(60);
+      otpInputRefs.current[0]?.focus();
+    } catch {
+      setErrorMsg('Could not resend. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting || !isOtpReady) return;
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email: email.trim().toLowerCase(), otp: otpCode }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setErrorMsg(data.error || 'Invalid or expired OTP. Please try again.'); return; }
+      setAuthSession(data.user, data.token);
+    } catch {
+      setErrorMsg('Could not verify OTP. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // OTP flow: no activeUser needed here
+
 
   return (
     <AuthShell mode="signup" roleContext={role}>
-      {activeUser ? (
-        <div className="text-center py-4 space-y-5">
-          <div className="w-14 h-14 rounded-full bg-[#E0F2FE] text-[#0369A1] flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
-          <div>
-            <span className="inline-block rounded-full bg-[#E0F2FE] text-[#0369A1] text-[12px] font-semibold px-3 py-1 mb-2 capitalize">
-              {activeUser.role === 'athlete' ? 'Player' : activeUser.role} Account Saved
-            </span>
-            <h1 className="text-[24px] font-bold text-[#111827]">Welcome to Busy Players</h1>
-            <p className="text-[14px] text-[#4B5563] mt-1.5">
-              Signed up <span className="font-semibold text-[#111827]">{activeUser.fullName}</span>{' '}
-              ({activeUser.email}) for <span className="font-semibold text-[#111827]">{activeUser.sport}</span>.
+      {step === 'otp' ? (
+        /* ── OTP Verification Screen ── */
+        <div>
+          <div className="mb-5 text-center">
+            <div className="w-14 h-14 rounded-full bg-[#E0F2FE] text-[#0369A1] flex items-center justify-center mx-auto mb-3">
+              <KeyRound className="w-7 h-7" />
+            </div>
+            <h1 className="text-[22px] font-bold text-[#111827] tracking-tight">Check your email</h1>
+            <p className="text-[13.5px] text-[#6B7280] mt-1.5 leading-relaxed">
+              We sent a 6-digit code to <span className="font-semibold text-[#111827]">{email.trim().toLowerCase()}</span>.
+              <br />Enter it below to verify your account.
             </p>
           </div>
-          <div className="space-y-2.5 pt-2">
-            {activeUser.username && (
-              <Link
-                to={`/u/${activeUser.username}`}
-                className="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-black hover:bg-[#1f2937] text-white font-semibold text-[15px] transition-colors"
+
+          {errorMsg && (
+            <div key={errorMsg} className="animate-error-shake mb-4 rounded-lg bg-red-50 border border-[#B91C1C] px-3.5 py-2.5 text-[13px] text-red-700">
+              {errorMsg}
+            </div>
+          )}
+
+          <form onSubmit={handleVerifyOtp} className="space-y-5">
+            <div>
+              <label className="block text-[13px] font-semibold text-[#111827] mb-2 text-center">
+                6-Digit OTP Code
+              </label>
+              <div className="flex gap-2 justify-center">
+                {otpDigits.map((digit, idx) => (
+                  <input
+                    key={idx}
+                    ref={(el) => { otpInputRefs.current[idx] = el; }}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={digit}
+                    aria-label={`OTP digit ${idx + 1}`}
+                    onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
+                    onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                    onPaste={handleOtpPaste}
+                    className={`w-11 h-13 text-center text-[22px] font-bold border rounded-xl transition-all focus:outline-none focus:ring-4 focus:ring-[#0369A1]/15 ${
+                      digit ? 'border-[#0369A1] bg-[#E0F2FE]/30 text-[#0284C7]' : 'border-gray-300 bg-white text-[#111827]'
+                    }`}
+                    style={{ height: '52px' }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting || !isOtpReady}
+              className="w-full py-3 rounded-lg bg-black hover:bg-[#1f2937] disabled:opacity-50 text-white font-semibold text-[15px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2"
+            >
+              {submitting ? (
+                <><Loader2 className="w-4 h-4 animate-spin" /><span>Verifying OTP...</span></>
+              ) : (
+                <><span>Verify & Claim 250 Credits</span><ArrowRight className="w-4 h-4" /></>
+              )}
+            </button>
+
+            <div className="flex flex-col items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleResendOtp}
+                disabled={resendCooldown > 0 || submitting}
+                className="text-[13px] font-medium text-[#0369A1] hover:underline disabled:text-gray-400 disabled:no-underline transition-colors"
               >
-                <span>View Your Public Profile (@{activeUser.username})</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            )}
-            <Link
-              to="/desk"
-              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-[#0284C7]/30 bg-[#E0F2FE]/40 text-[#0284C7] font-semibold text-[14px] hover:bg-[#E0F2FE]/70 transition-colors"
-            >
-              <span>Open Member Desk ({activeUser.creditBalance ?? 250} credits)</span>
-            </Link>
-            <Link
-              to={
-                activeUser.role === 'coach'
-                  ? `/app/athletes?sport=${encodeURIComponent(activeUser.sport)}`
-                  : `/app/recruiting-needs`
-              }
-              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-gray-200 text-[#111827] font-medium text-[14px] hover:bg-gray-50 transition-colors"
-            >
-              <span>
-                {activeUser.role === 'coach'
-                  ? 'Browse Matching Players'
-                  : 'Explore Recruiting Needs'}
-              </span>
-            </Link>
-          </div>
+                {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : 'Resend OTP'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setStep('form'); setErrorMsg(''); }}
+                className="text-[12px] text-gray-400 hover:text-gray-600 transition-colors"
+              >
+                ← Back to form
+              </button>
+            </div>
+          </form>
         </div>
       ) : (
+        /* ── Registration Form ── */
         <>
           <div className="mb-5">
             <h1 className="text-[24px] font-bold text-[#111827] tracking-tight">
@@ -474,14 +611,8 @@ export const JoinPage: React.FC = () => {
                       : 'border-gray-200 bg-white hover:border-gray-300'
                   }`}
                 >
-                  <Icon
-                    className={`w-4 h-4 ${active ? 'text-[#0369A1]' : 'text-gray-500'}`}
-                  />
-                  <div
-                    className={`text-[13.5px] font-bold leading-tight ${
-                      active ? 'text-[#0369A1]' : 'text-[#111827]'
-                    }`}
-                  >
+                  <Icon className={`w-4 h-4 ${active ? 'text-[#0369A1]' : 'text-gray-500'}`} />
+                  <div className={`text-[13.5px] font-bold leading-tight ${active ? 'text-[#0369A1]' : 'text-[#111827]'}`}>
                     {opt.label}
                   </div>
                   <div className="text-[11px] text-gray-500 leading-tight hidden sm:block">
@@ -493,15 +624,13 @@ export const JoinPage: React.FC = () => {
           </div>
 
           {errorMsg && (
-            <div
-              key={errorMsg}
-              className="animate-error-shake mb-4 rounded-lg bg-red-50 border border-[#B91C1C] px-3.5 py-2.5 text-[13px] text-red-700"
-            >
+            <div key={errorMsg} className="animate-error-shake mb-4 rounded-lg bg-red-50 border border-[#B91C1C] px-3.5 py-2.5 text-[13px] text-red-700">
               {errorMsg}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
+            {/* Full Name */}
             <div>
               <label htmlFor="join-name" className="block text-[13px] font-semibold text-[#111827] mb-1">
                 Full Name
@@ -520,95 +649,42 @@ export const JoinPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Sport + Level */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="join-sport" className="block text-[13px] font-semibold text-[#111827] mb-1">
                   Primary Sport
                 </label>
-                <SportSelect
-                  id="join-sport"
-                  value={sport}
-                  onChange={setSport}
-                />
+                <SportSelect id="join-sport" value={sport} onChange={setSport} />
               </div>
 
               <AnimatePresence mode="wait">
                 {role === 'coach' ? (
-                  <m.div
-                    key="coach-level"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: durations.crossfade, ease: ease.hover }}
-                  >
-                    <label htmlFor="join-grade" className="block text-[13px] font-semibold text-[#111827] mb-1">
-                      Coaching Grade
-                    </label>
-                    <select
-                      id="join-grade"
-                      value={coachGrade}
-                      onChange={(e) => setCoachGrade(e.target.value)}
-                      className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15"
-                    >
-                      {COACH_GRADES.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
+                  <m.div key="coach-level" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: durations.crossfade, ease: ease.hover }}>
+                    <label htmlFor="join-grade" className="block text-[13px] font-semibold text-[#111827] mb-1">Coaching Grade</label>
+                    <select id="join-grade" value={coachGrade} onChange={(e) => setCoachGrade(e.target.value)} className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15">
+                      {COACH_GRADES.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                     </select>
                   </m.div>
                 ) : role === 'academy' ? (
-                  <m.div
-                    key="academy-level"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: durations.crossfade, ease: ease.hover }}
-                  >
-                    <label htmlFor="join-academy-level" className="block text-[13px] font-semibold text-[#111827] mb-1">
-                      Academy Level
-                    </label>
-                    <select
-                      id="join-academy-level"
-                      value={academyLevel}
-                      onChange={(e) => setAcademyLevel(e.target.value)}
-                      className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15"
-                    >
-                      {LEVELS_LIST.map((lvl) => (
-                        <option key={lvl} value={lvl}>
-                          {lvl}
-                        </option>
-                      ))}
+                  <m.div key="academy-level" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: durations.crossfade, ease: ease.hover }}>
+                    <label htmlFor="join-academy-level" className="block text-[13px] font-semibold text-[#111827] mb-1">Academy Level</label>
+                    <select id="join-academy-level" value={academyLevel} onChange={(e) => setAcademyLevel(e.target.value)} className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15">
+                      {LEVELS_LIST.map((lvl) => <option key={lvl} value={lvl}>{lvl}</option>)}
                     </select>
                   </m.div>
                 ) : (
-                  <m.div
-                    key="athlete-level"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: durations.crossfade, ease: ease.hover }}
-                  >
-                    <label htmlFor="join-career-level" className="block text-[13px] font-semibold text-[#111827] mb-1">
-                      Career Level
-                    </label>
-                    <select
-                      id="join-career-level"
-                      value={careerLevel}
-                      onChange={(e) => setCareerLevel(e.target.value)}
-                      className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15"
-                    >
-                      {PLAYER_CAREER_LEVELS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
+                  <m.div key="athlete-level" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: durations.crossfade, ease: ease.hover }}>
+                    <label htmlFor="join-career-level" className="block text-[13px] font-semibold text-[#111827] mb-1">Career Level</label>
+                    <select id="join-career-level" value={careerLevel} onChange={(e) => setCareerLevel(e.target.value)} className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15">
+                      {PLAYER_CAREER_LEVELS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                     </select>
                   </m.div>
                 )}
               </AnimatePresence>
             </div>
 
+            {/* Email */}
             <div>
               <label htmlFor="join-email" className="block text-[13px] font-semibold text-[#111827] mb-1">
                 Email Address
@@ -627,6 +703,7 @@ export const JoinPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Password */}
             <div>
               <label htmlFor="join-password" className="block text-[13px] font-semibold text-[#111827] mb-1">
                 Password
@@ -636,71 +713,95 @@ export const JoinPage: React.FC = () => {
                 <input
                   id="join-password"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="At least 6 characters"
+                  placeholder="Min 8 chars, uppercase, number, symbol"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  minLength={6}
                   className="w-full bg-white border border-gray-300 rounded-lg py-2.5 pl-10 pr-10 text-[15px] text-[#111827] placeholder:text-gray-400 focus:outline-none focus:border-[#0369A1] focus:ring-4 focus:ring-[#0369A1]/10"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
-                >
+                <button type="button" onClick={() => setShowPassword((s) => !s)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1">
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
 
+              {/* Strength bar */}
               {password && (
                 <div className="mt-2 flex items-center gap-2">
                   <div className="flex-1 grid grid-cols-4 gap-1">
                     {[1, 2, 3, 4].map((seg) => (
-                      <div
-                        key={seg}
-                        className={`h-1 rounded-full transition-colors ${
-                          strength.score >= seg ? strength.color : 'bg-gray-200'
-                        }`}
-                      />
+                      <div key={seg} className={`h-1 rounded-full transition-colors ${strength.score >= seg ? strength.color : 'bg-gray-200'}`} />
                     ))}
                   </div>
                   <span className="text-[11.5px] font-medium text-gray-500">{strength.label}</span>
                 </div>
               )}
+
+              {/* Live rules checklist */}
+              {password && (
+                <ul className="mt-2 space-y-1">
+                  {pwRules.map((rule) => (
+                    <li key={rule.label} className={`flex items-center gap-1.5 text-[11.5px] font-medium transition-colors ${rule.ok ? 'text-emerald-600' : 'text-gray-400'}`}>
+                      <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0 ${rule.ok ? 'bg-emerald-500 text-white' : 'bg-gray-200 text-gray-400'}`}>
+                        {rule.ok ? '✓' : '·'}
+                      </span>
+                      {rule.label}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Confirm Password */}
+            <div>
+              <label htmlFor="join-confirm-password" className="block text-[13px] font-semibold text-[#111827] mb-1">
+                Confirm Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="join-confirm-password"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                  className={`w-full bg-white border rounded-lg py-2.5 pl-10 pr-10 text-[15px] text-[#111827] placeholder:text-gray-400 focus:outline-none focus:ring-4 transition-all ${
+                    confirmPassword.length === 0
+                      ? 'border-gray-300 focus:border-[#0369A1] focus:ring-[#0369A1]/10'
+                      : passwordsMatch
+                        ? 'border-emerald-400 focus:border-emerald-400 focus:ring-emerald-400/10'
+                        : 'border-red-400 focus:border-red-400 focus:ring-red-400/10'
+                  }`}
+                />
+                <button type="button" onClick={() => setShowConfirmPassword((s) => !s)} aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1">
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {confirmPassword.length > 0 && (
+                <p className={`mt-1 text-[11.5px] font-medium ${passwordsMatch ? 'text-emerald-600' : 'text-red-500'}`}>
+                  {passwordsMatch ? '✓ Passwords match' : '✗ Passwords do not match'}
+                </p>
+              )}
             </div>
 
             <button
               type="submit"
-              disabled={submitting}
-              className="w-full py-3 rounded-lg bg-black hover:bg-[#1f2937] disabled:opacity-60 text-white font-semibold text-[15px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 mt-2"
+              disabled={submitting || !allRulesPass || !passwordsMatch}
+              className="w-full py-3 rounded-lg bg-black hover:bg-[#1f2937] disabled:opacity-50 text-white font-semibold text-[15px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 mt-2"
             >
               {submitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Creating Account...</span>
-                </>
+                <><Loader2 className="w-4 h-4 animate-spin" /><span>Sending Code...</span></>
               ) : (
-                <>
-                  <span>
-                    Create Free {role === 'athlete' ? 'Player' : role === 'coach' ? 'Coach' : 'Academy'} Account
-                  </span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
+                <><span>Send Verification Code</span><ArrowRight className="w-4 h-4" /></>
               )}
             </button>
           </form>
 
           <p className="text-[12px] text-gray-500 text-center mt-4 leading-relaxed">
             By signing up, you agree to our{' '}
-            <Link to="/policies/terms" className="text-[#0369A1] hover:underline font-medium">
-              Terms
-            </Link>{' '}
+            <Link to="/policies/terms" className="text-[#0369A1] hover:underline font-medium">Terms</Link>{' '}
             and{' '}
-            <Link to="/policies/terms" className="text-[#0369A1] hover:underline font-medium">
-              Privacy Policy
-            </Link>
-            .
+            <Link to="/policies/terms" className="text-[#0369A1] hover:underline font-medium">Privacy Policy</Link>.
           </p>
         </>
       )}

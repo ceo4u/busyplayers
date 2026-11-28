@@ -23,9 +23,13 @@ import {
   DbUserRow,
   insertCreditLedgerEntry,
   insertRegisteredUser,
+  updateUnverifiedUserRegistration,
   updateUserCreditBalance,
 } from './db/queries/authQueries';
-import { sendWelcomeEmail } from './utils/mailer';
+import { sendOtpEmail, sendWelcomeEmail } from './utils/mailer';
+
+const STRONG_PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 
 export const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -100,75 +104,83 @@ app.post('/api/auth/signup', async (req: Request, res: Response) => {
     }
 
     const rawPassword = String(password || '');
-    if (rawPassword.length < 6) {
-      res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    if (!STRONG_PASSWORD_REGEX.test(rawPassword)) {
+      res.status(400).json({
+        error:
+          'Password must be at least 8 characters and include an uppercase letter, lowercase letter, number, and special character (@$!%*?&).',
+      });
       return;
     }
 
     const cleanSport = String(sport || 'Baseball').trim();
+    const cleanProgramLevel = String(programLevel || 'High School');
 
-    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [cleanEmail]);
-    if (existing.rows.length > 0) {
+    // Check for existing user
+    const existingResult = await pool.query<DbUserRow>('SELECT * FROM users WHERE email = $1', [cleanEmail]);
+    const existing = existingResult.rows[0] ?? null;
+
+    if (existing && existing.is_verified) {
       res.status(409).json({ error: 'An account with this email already exists. Please log in.' });
       return;
     }
 
     const passwordHash = await bcrypt.hash(rawPassword, 10);
-    const client = await pool.connect();
-    let userRow: DbUserRow;
-    let inTx = false;
+    const otpCode = String(crypto.randomInt(100000, 999999));
+    const OTP_EXPIRY_MINUTES = 10;
 
-    try {
-      const username = await generateUniqueUsername(cleanName, client);
-      await client.query('BEGIN');
-      inTx = true;
-
-      const inserted = await insertRegisteredUser(
-        {
-          fullName: cleanName,
-          username,
-          email: cleanEmail,
-          passwordHash,
-          role: role as 'athlete' | 'coach' | 'academy',
-          sport: cleanSport,
-          gradYear: gradYear ? String(gradYear) : null,
-          programLevel: String(programLevel || 'High School'),
-          isVerified: true,
-        },
-        client
-      );
-
-      await insertCreditLedgerEntry(
-        {
-          userId: inserted.id,
-          delta: 250,
-          reason: 'signup_bonus',
-          referenceId: `signup_${inserted.id}`,
-        },
-        client
-      );
-
-      userRow = await updateUserCreditBalance(inserted.id, 250, client);
-      await client.query('COMMIT');
-      inTx = false;
-    } catch (txErr) {
-      if (inTx) {
-        try { await client.query('ROLLBACK'); } catch { /* ignore */ }
+    if (existing && !existing.is_verified) {
+      // Re-send OTP for existing unverified user, update their details
+      const client = await pool.connect();
+      try {
+        await updateUnverifiedUserRegistration(
+          {
+            email: cleanEmail,
+            fullName: cleanName,
+            username: existing.username ?? await generateUniqueUsername(cleanName, client),
+            passwordHash,
+            role: role as 'athlete' | 'coach' | 'academy',
+            sport: cleanSport,
+            programLevel: cleanProgramLevel,
+            otpCode,
+            otpExpiryMinutes: OTP_EXPIRY_MINUTES,
+          },
+          client
+        );
+      } finally {
+        client.release();
       }
-      throw txErr;
-    } finally {
-      client.release();
+    } else {
+      // New user — insert with is_verified=false, no credits yet
+      const client = await pool.connect();
+      try {
+        const username = await generateUniqueUsername(cleanName, client);
+        await insertRegisteredUser(
+          {
+            fullName: cleanName,
+            username,
+            email: cleanEmail,
+            passwordHash,
+            role: role as 'athlete' | 'coach' | 'academy',
+            sport: cleanSport,
+            gradYear: gradYear ? String(gradYear) : null,
+            programLevel: cleanProgramLevel,
+            isVerified: false,
+            otpCode,
+            otpExpiresMinutes: OTP_EXPIRY_MINUTES,
+          },
+          client
+        );
+      } finally {
+        client.release();
+      }
     }
 
-    const token = signSessionToken(userRow, true);
-    setSessionCookie(res, token, true);
-
-    // Fire-and-forget: welcome email must NOT block the 201 response.
-    sendWelcomeEmail(cleanEmail, cleanName, userRow.username ?? '').catch((err) => {
-      console.error('[mailer] Failed to send welcome email to', cleanEmail, '—', err?.message ?? err);
+    // Send OTP email (non-blocking)
+    sendOtpEmail(cleanEmail, cleanName, otpCode).catch((err) => {
+      console.error('[mailer] Failed to send OTP email to', cleanEmail, '—', err?.message ?? err);
     });
 
-    res.status(201).json({ token, user: serializeUser(userRow) });
+    res.status(200).json({ message: 'OTP sent to email. Please verify.' });
   } catch (err) {
     console.error('Signup error:', err);
     res.status(500).json({ error: 'Could not create account. Please try again.' });
