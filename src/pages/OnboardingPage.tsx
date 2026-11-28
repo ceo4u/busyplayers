@@ -4,6 +4,7 @@ import { ArrowRight, Building2, GraduationCap, Loader2, MapPin, Users } from 'lu
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import {
   COACH_GRADES,
   COUNTRIES_LIST,
@@ -29,6 +30,7 @@ const ROLES: Array<{ id: 'athlete' | 'coach' | 'academy'; label: string; icon: R
 export const OnboardingPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, token, setAuthSession } = useAuth();
+  const { success } = useToast();
 
   const [role, setRole] = useState<'athlete' | 'coach' | 'academy'>(
     user?.role && user.role !== 'pending' ? user.role : 'athlete'
@@ -94,6 +96,7 @@ export const OnboardingPage: React.FC = () => {
       }
 
       setAuthSession(data.user, data.token);
+      success('Profile set up!', `You're live on Busy Players as @${data.user.username}.`);
       navigate('/desk');
     } catch {
       setErrorMsg('Unable to reach server. Please try again.');

@@ -4,10 +4,12 @@ import { ArrowRight, Loader2, Lock, Mail, User } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const { setAuthSession } = useAuth();
+  const { success, error: toastError } = useToast();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -51,11 +53,14 @@ export const RegisterPage: React.FC = () => {
 
       const data = await res.json();
       if (!res.ok) {
-        setErrorMsg(data.error || 'Registration failed. Please try again.');
+        const msg = data.error || 'Registration failed. Please try again.';
+        setErrorMsg(msg);
+        toastError('Registration failed', msg);
         return;
       }
 
       setAuthSession(data.user, data.token);
+      success('Account created!', `Welcome to Busy Players, ${data.user.fullName.split(' ')[0]}. You got 250 credits.`);
       navigate('/onboarding');
     } catch {
       setErrorMsg('Unable to reach server. Please try again.');
