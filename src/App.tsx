@@ -1,5 +1,9 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { LazyMotion, MotionConfig } from 'framer-motion';
+
+const loadMotionFeatures = () =>
+  import('./lib/motionFeatures').then((mod) => mod.default);
 import { HomePage } from './pages/HomePage';
 import { AthletesPage, CoachesPage, TeamsPage } from './pages/DirectoryPages';
 import {
@@ -11,7 +15,12 @@ import {
 } from './pages/ActivityPages';
 import { JoinPage, SignInPage } from './pages/AuthPages';
 import { GenericInfoPage, PricingPage } from './pages/InfoPages';
+import { RegisterPage } from './pages/RegisterPage';
+import { OnboardingPage } from './pages/OnboardingPage';
+import { DeskPage } from './pages/DeskPage';
+import { PublicProfilePage } from './pages/PublicProfilePage';
 import { AuthProvider } from './context/AuthContext';
+import { RouteProgress } from './components/motion/RouteProgress';
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -23,10 +32,13 @@ const ScrollToTop: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <ScrollToTop />
-        <Routes>
+    <MotionConfig reducedMotion="user">
+      <LazyMotion features={loadMotionFeatures} strict>
+        <AuthProvider>
+          <BrowserRouter>
+            <RouteProgress />
+            <ScrollToTop />
+            <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/app/athletes" element={<AthletesPage />} />
         <Route path="/app/teams" element={<TeamsPage />} />
@@ -38,6 +50,11 @@ export const App: React.FC = () => {
         <Route path="/app/events" element={<CampsEventsPage />} />
         <Route path="/app/events/map" element={<CampsEventsPage />} />
         <Route path="/join" element={<JoinPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="/desk" element={<DeskPage />} />
+        <Route path="/people" element={<AthletesPage />} />
+        <Route path="/u/:username" element={<PublicProfilePage />} />
         <Route path="/signin" element={<SignInPage />} />
         <Route path="/app/account/plans/athletes" element={<PricingPage />} />
         <Route
@@ -95,8 +112,10 @@ export const App: React.FC = () => {
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+          </BrowserRouter>
+        </AuthProvider>
+      </LazyMotion>
+    </MotionConfig>
   );
 };
 

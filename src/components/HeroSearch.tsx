@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Search, X } from 'lucide-react';
+import * as m from 'framer-motion/m';
 import { COACH_GRADES, COUNTRIES_LIST, LEVELS_LIST, PLAYER_CAREER_LEVELS, SPORTS_LIST } from '../data/options';
+import { CountUp } from './motion/CountUp';
+import { durations, ease } from '../lib/motion';
 
 type SearchTab = 'athletes' | 'teams' | 'coaches';
 
@@ -9,30 +12,38 @@ const TAB_CONFIG: Record<
   SearchTab,
   {
     label: string;
-    count: string;
-    headline: string;
+    countValue: number;
+    countDecimals: number;
+    countSuffix: string;
+    headlineLines: [string, string];
     mobileLabel: string;
     targetPath: string;
   }
 > = {
   athletes: {
     label: 'Players',
-    count: '1.5M',
-    headline: 'Connect with Players',
+    countValue: 1.5,
+    countDecimals: 1,
+    countSuffix: 'M',
+    headlineLines: ['Connect with', 'Players'],
     mobileLabel: 'Find players',
     targetPath: '/app/athletes',
   },
   teams: {
     label: 'Academies',
-    count: '166.3K',
-    headline: 'Explore great academies',
+    countValue: 166.3,
+    countDecimals: 1,
+    countSuffix: 'K',
+    headlineLines: ['Explore great', 'academies'],
     mobileLabel: 'Find academies',
     targetPath: '/app/teams',
   },
   coaches: {
     label: 'Coaches',
-    count: '176.7K',
-    headline: 'Find trusted coaches',
+    countValue: 176.7,
+    countDecimals: 1,
+    countSuffix: 'K',
+    headlineLines: ['Find trusted', 'coaches'],
     mobileLabel: 'Find coaches',
     targetPath: '/app/coaches',
   },
@@ -186,8 +197,22 @@ export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | '
     <section className="w-full pt-7 sm:pt-10 border-b border-gray-200 bg-gradient-to-b from-white to-[rgba(232,235,239,0.175)]">
       <div className="w-full px-4 sm:px-6 pb-5 max-w-[800px] mx-auto flex flex-col items-center gap-5 sm:gap-6">
         {/* Dynamic Headline */}
-        <h1 className="m-0 text-[34px] sm:text-[44px] lg:text-[56px] font-medium tracking-[-0.025em] leading-[1.04] lg:leading-[1] text-[#1f2937] text-center">
-          {current.headline}
+        <h1 className="m-0 min-h-[36px] sm:min-h-[46px] lg:min-h-[56px] text-[34px] sm:text-[44px] lg:text-[56px] font-medium tracking-[-0.025em] leading-[1.04] lg:leading-[1] text-[#1f2937] text-center flex flex-wrap items-center justify-center gap-x-[0.26em]">
+          {current.headlineLines.map((line, idx) => (
+            <m.span
+              key={idx}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: durations.entrance,
+                ease: ease.entrance,
+                delay: idx * 0.06,
+              }}
+              className="inline-block"
+            >
+              {line}
+            </m.span>
+          ))}
         </h1>
 
         <div className="w-full py-2 sm:py-4 flex flex-col gap-5 sm:gap-6 items-center">
@@ -207,7 +232,7 @@ export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | '
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => handleTabChange(tabKey)}
-                  className={`p-2 rounded-xl text-[13.5px] sm:text-[15px] lg:text-[16px] font-medium flex items-center justify-center gap-1.5 transition-all ${
+                  className={`relative p-2 rounded-xl text-[13.5px] sm:text-[15px] lg:text-[16px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-[180ms] ${
                     isActive
                       ? 'bg-white text-[#1f2937] shadow-sm'
                       : 'text-[#374151] hover:text-[#1f2937]'
@@ -215,8 +240,19 @@ export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | '
                 >
                   <span className="truncate">{tab.label}</span>
                   <span className="hidden md:inline text-[13px] lg:text-[14px] font-normal text-gray-400">
-                    {tab.count}
+                    <CountUp
+                      value={tab.countValue}
+                      decimals={tab.countDecimals}
+                      suffix={tab.countSuffix}
+                    />
                   </span>
+                  {isActive && (
+                    <m.span
+                      layoutId="hero-role-tab-underline"
+                      transition={{ duration: durations.standard, ease: ease.entrance }}
+                      className="pointer-events-none absolute left-3 right-3 bottom-0.5 h-[2px] rounded-full bg-[#0284C7]"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -225,7 +261,7 @@ export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | '
           {/* Tablet & Desktop Search Pill */}
           <form
             onSubmit={handleSearch}
-            className="w-full hidden md:flex items-center bg-white rounded-full border border-gray-200 shadow-lg pr-3"
+            className="w-full hidden md:flex items-center bg-white rounded-full border border-gray-200 shadow-[0_10px_30px_rgba(0,0,0,0.06)] hover:shadow-[0_14px_36px_rgba(0,0,0,0.10)] hover:-translate-y-[2px] transition-[transform,box-shadow] duration-[180ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 pr-3"
           >
             <ComboboxSegment
               label="Sport"
@@ -276,7 +312,7 @@ export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | '
             <button
               type="submit"
               aria-label={`Search ${current.label.toLowerCase()}`}
-              className="w-[52px] h-[52px] shrink-0 rounded-full bg-black hover:bg-neutral-800 text-white flex items-center justify-center transition-colors ml-2"
+              className="w-[52px] h-[52px] shrink-0 rounded-full bg-black hover:bg-neutral-800 text-white flex items-center justify-center transition-[transform,background-color] duration-[90ms] ease-[cubic-bezier(0.4,0,0.2,1)] active:scale-[0.97] motion-reduce:active:scale-100 ml-2"
             >
               <Search className="w-5 h-5" />
             </button>

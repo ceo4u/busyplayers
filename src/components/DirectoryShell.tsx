@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
@@ -39,11 +39,11 @@ const PillDropdown: React.FC<{ filter: FilterSelectOption }> = ({ filter }) => {
         type="button"
         disabled={filter.disabled}
         onClick={() => !filter.disabled && setOpen((o) => !o)}
-        className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-md px-3 sm:px-3.5 py-1.5 text-[13px] sm:text-[14px] font-medium transition-colors whitespace-nowrap ${
+        className={`inline-flex items-center gap-1.5 sm:gap-2 rounded-md px-3 sm:px-3.5 py-1.5 text-[13px] sm:text-[14px] font-medium transition-[transform,colors] duration-[150ms] active:scale-[0.97] whitespace-nowrap ${
           filter.disabled
             ? 'border border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
             : filter.isPrimaryOutline || filter.value
-              ? 'border border-[#0369A1] text-[#0369A1] bg-white hover:bg-[#E0F2FE]/30'
+              ? 'border border-[#0284C7] text-[#0284C7] bg-white hover:bg-[#E0F2FE]/30'
               : 'border border-gray-300 text-[#111827] bg-white hover:border-gray-400'
         }`}
       >
@@ -108,6 +108,16 @@ export const DirectoryShell: React.FC<DirectoryShellProps> = ({
   children,
 }) => {
   const hasActiveFilters = Boolean(searchValue || filters.some((f) => Boolean(f.value)));
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 8);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F3F5F7]">
@@ -120,8 +130,14 @@ export const DirectoryShell: React.FC<DirectoryShellProps> = ({
             <h1 className="text-[20px] font-bold text-[#111827]">{title}</h1>
           </div>
 
-          {/* Filter Toolbar */}
-          <div className="bg-white rounded-t-lg border border-gray-200 px-4 py-3 flex flex-wrap items-center gap-2.5">
+          {/* Sticky Filter Toolbar — gains backdrop blur + hairline border after 8px scroll, zero height change */}
+          <div
+            className={`sticky top-20 z-20 rounded-t-lg border border-gray-200 px-4 py-3 flex flex-wrap items-center gap-2.5 transition-[background-color,backdrop-filter,box-shadow,border-color] duration-200 ${
+              scrolled
+                ? 'bg-white/90 backdrop-blur-md shadow-[0_2px_10px_rgba(0,0,0,0.05)] border-b-gray-300/80'
+                : 'bg-white'
+            }`}
+          >
             {onSearchChange && (
               <>
                 <div className="relative flex-1 min-w-[200px] max-w-[300px]">
@@ -131,7 +147,7 @@ export const DirectoryShell: React.FC<DirectoryShellProps> = ({
                     value={searchValue}
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder={searchPlaceholder || 'Search...'}
-                    className="w-full pl-9 pr-3 py-1.5 text-[14px] border border-gray-300 rounded-md focus:outline-none focus:border-[#0369A1] focus:ring-1 focus:ring-[#0369A1]"
+                    className="w-full pl-9 pr-3 py-1.5 text-[14px] border border-gray-300 rounded-md transition-[border-color] duration-[120ms] ease-out focus:outline-none focus:border-[#0284C7] focus:ring-0"
                   />
                 </div>
                 <div className="h-7 w-px bg-gray-200 hidden sm:block mx-0.5" />
@@ -147,7 +163,7 @@ export const DirectoryShell: React.FC<DirectoryShellProps> = ({
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex items-center gap-2 rounded-md border border-[#0369A1] text-[#0369A1] bg-white hover:bg-[#E0F2FE]/30 px-3.5 py-1.5 text-[14px] font-medium transition-colors"
+              className="inline-flex items-center gap-2 rounded-md border border-[#0284C7] text-[#0284C7] bg-white hover:bg-[#E0F2FE]/30 px-3.5 py-1.5 text-[14px] font-medium transition-[transform,colors] duration-[150ms] active:scale-[0.97]"
             >
               <SlidersHorizontal className="w-4 h-4" />
               <span>All filters</span>

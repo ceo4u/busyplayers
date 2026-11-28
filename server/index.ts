@@ -9,20 +9,26 @@ import jwt from 'jsonwebtoken';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import { initDatabase, pool } from './db';
+import { COOKIE_NAME, IS_PRODUCTION, JWT_SECRET, VALID_ROLES } from './config';
+import { authRouter } from './routes/auth';
+import {
+  generateUniqueUsername,
+  getPublicProfile,
+  getRegisteredProfiles,
+  serializeUser,
+  setSessionCookie,
+  signSessionToken,
+} from './controllers/authController';
+import {
+  DbUserRow,
+  insertCreditLedgerEntry,
+  insertRegisteredUser,
+  updateUserCreditBalance,
+} from './db/queries/authQueries';
 
-const IS_PRODUCTION = process.env.NODE_ENV === 'production';
-
-const app = express();
+export const app = express();
 const PORT = Number(process.env.PORT) || 4000;
 const HOST = process.env.HOST || (IS_PRODUCTION ? '0.0.0.0' : '127.0.0.1');
-
-// In production, JWT_SECRET must be explicitly set — no insecure fallback
-const JWT_SECRET = process.env.JWT_SECRET
-  || (IS_PRODUCTION ? (() => { throw new Error('JWT_SECRET environment variable is required in production'); })()
-     : 'busyplayers_dev_jwt_secret_change_in_prod');
-
-const COOKIE_NAME = 'bp_session';
-const VALID_ROLES = new Set(['athlete', 'coach', 'academy']);
 
 // Trust proxy in production (Hostingial reverse proxy / load balancer)
 if (IS_PRODUCTION) {
@@ -45,50 +51,9 @@ app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
-interface DbUserRow {
-  id: number;
-  role: 'athlete' | 'coach' | 'academy';
-  full_name: string;
-  email: string;
-  password_hash: string;
-  sport: string;
-  grad_year: string | null;
-  program_level: string | null;
-  created_at: Date;
-  last_login_at: Date | null;
-}
-
-function serializeUser(row: DbUserRow) {
-  return {
-    id: row.id,
-    role: row.role,
-    fullName: row.full_name,
-    email: row.email,
-    sport: row.sport,
-    gradYear: row.grad_year,
-    programLevel: row.program_level,
-    createdAt: row.created_at,
-    lastLoginAt: row.last_login_at,
-  };
-}
-
-function signSessionToken(user: DbUserRow, rememberMe = true): string {
-  return jwt.sign(
-    { sub: user.id, email: user.email, role: user.role },
-    JWT_SECRET,
-    { expiresIn: rememberMe ? '30d' : '1d' }
-  );
-}
-
-function setSessionCookie(res: Response, token: string, rememberMe = true): void {
-  res.cookie(COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    ...(rememberMe ? { maxAge: 30 * 24 * 60 * 60 * 1000 } : {}),
-  });
-}
+app.use('/api/auth', authRouter);
+app.get('/api/profiles', getRegisteredProfiles);
+app.get('/api/profiles/:username', getPublicProfile);
 
 app.get('/api/health', async (_req: Request, res: Response) => {
   try {
@@ -148,27 +113,55 @@ app.post('/api/auth/signup', async (req: Request, res: Response) => {
     }
 
     const passwordHash = await bcrypt.hash(rawPassword, 10);
+    const client = await pool.connect();
+    let userRow: DbUserRow;
+    let inTx = false;
 
-    const inserted = await pool.query<DbUserRow>(
-      `INSERT INTO users (role, full_name, email, password_hash, sport, grad_year, program_level, last_login_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
-       RETURNING *`,
-      [
-        role,
-        cleanName,
-        cleanEmail,
-        passwordHash,
-        cleanSport,
-        gradYear ? String(gradYear) : null,
-        String(programLevel || 'High School'),
-      ]
-    );
+    try {
+      const username = await generateUniqueUsername(cleanName, client);
+      await client.query('BEGIN');
+      inTx = true;
 
-    const userRow = inserted.rows[0];
+      const inserted = await insertRegisteredUser(
+        {
+          fullName: cleanName,
+          username,
+          email: cleanEmail,
+          passwordHash,
+          role: role as 'athlete' | 'coach' | 'academy',
+          sport: cleanSport,
+          gradYear: gradYear ? String(gradYear) : null,
+          programLevel: String(programLevel || 'High School'),
+        },
+        client
+      );
+
+      await insertCreditLedgerEntry(
+        {
+          userId: inserted.id,
+          delta: 250,
+          reason: 'signup_bonus',
+          referenceId: `signup_${inserted.id}`,
+        },
+        client
+      );
+
+      userRow = await updateUserCreditBalance(inserted.id, 250, client);
+      await client.query('COMMIT');
+      inTx = false;
+    } catch (txErr) {
+      if (inTx) {
+        try { await client.query('ROLLBACK'); } catch { /* ignore */ }
+      }
+      throw txErr;
+    } finally {
+      client.release();
+    }
+
     const token = signSessionToken(userRow, true);
     setSessionCookie(res, token, true);
 
-    res.status(201).json({ user: serializeUser(userRow) });
+    res.status(201).json({ token, user: serializeUser(userRow) });
   } catch (err) {
     console.error('Signup error:', err);
     res.status(500).json({ error: 'Could not create account. Please try again.' });
@@ -208,7 +201,7 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     const token = signSessionToken(freshRow, Boolean(rememberMe));
     setSessionCookie(res, token, Boolean(rememberMe));
 
-    res.json({ user: serializeUser(freshRow) });
+    res.json({ token, user: serializeUser(freshRow) });
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ error: 'Login failed. Please try again.' });
@@ -380,7 +373,9 @@ process.on('uncaughtException', (err) => {
   process.exit(1);
 });
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (process.env.DISABLE_AUTO_LISTEN !== '1') {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}

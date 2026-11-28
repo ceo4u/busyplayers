@@ -1,7 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, User } from 'lucide-react';
+import * as m from 'framer-motion/m';
 import { CrestStyle, TeamCrest } from './BrandAssets';
+import { CountUp } from './motion/CountUp';
+import { staggerContainer, staggerItem } from '../lib/motion';
 
 interface UpdateSlot {
   label: string;
@@ -11,13 +14,19 @@ interface UpdateSlot {
   isSilhouette?: boolean;
 }
 
+interface UpdateCounter {
+  value: number;
+  prefix?: string;
+  suffix?: string;
+}
+
 interface UpdateCardProps {
   title: string;
   subtitle: string;
   badgeText: string;
   to: string;
   slots: [UpdateSlot, UpdateSlot];
-  counterText: string;
+  counter: UpdateCounter;
 }
 
 const UpdateCard: React.FC<UpdateCardProps> = ({
@@ -26,61 +35,67 @@ const UpdateCard: React.FC<UpdateCardProps> = ({
   badgeText,
   to,
   slots,
-  counterText,
+  counter,
 }) => (
-  <Link
-    to={to}
-    className="block bg-white rounded-xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] border border-gray-100 hover:shadow-md transition-shadow group"
-  >
-    <div className="inline-flex items-center gap-2 text-[18px] leading-[28px] font-normal text-black group-hover:text-[#0369A1] transition-colors">
-      <span>{title}</span>
-      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-    </div>
-    <p className="text-[14px] text-[#6B7280] mt-1">{subtitle}</p>
-
-    <div className="mt-3">
-      <span className="inline-block rounded-full bg-[#E0F2FE] text-[#0369A1] text-[12px] font-medium px-3 py-1">
-        {badgeText}
-      </span>
-    </div>
-
-    <div className="mt-6 grid grid-cols-3 gap-4 items-start text-center max-w-[360px]">
-      {slots.map((slot, idx) => (
-        <div key={idx} className="flex flex-col items-center">
-          <div className="w-11 h-11 flex items-center justify-center mb-2">
-            {slot.crest ? (
-              <TeamCrest crest={slot.crest} size={44} />
-            ) : slot.isSilhouette ? (
-              <div className="w-11 h-11 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                <User className="w-6 h-6 fill-current" />
-              </div>
-            ) : (
-              <img
-                src={slot.avatar || '/images/athlete-1.jpg'}
-                alt={slot.label}
-                className="w-11 h-11 rounded-full object-cover border border-gray-200"
-              />
-            )}
-          </div>
-          <span className="text-[13px] font-semibold text-black leading-tight truncate max-w-full">
-            {slot.label}
-          </span>
-          <span className="text-[12px] text-[#6B7280] mt-0.5 truncate max-w-full">
-            {slot.sublabel}
-          </span>
-        </div>
-      ))}
-
-      <div className="flex flex-col items-center">
-        <div className="h-11 flex items-center justify-center mb-2">
-          <span className="inline-flex items-center justify-center px-3.5 h-[40px] min-w-[54px] rounded-full bg-[#0369A1] text-white text-[13px] font-bold">
-            {counterText}
-          </span>
-        </div>
-        <span className="text-[13px] font-medium text-[#0369A1]">See all</span>
+  <m.div variants={staggerItem}>
+    <Link
+      to={to}
+      className="block h-full bg-white rounded-xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] border border-gray-100 hover:border-[#0284C7] hover:-translate-y-[2px] hover:shadow-md transition-[transform,border-color,box-shadow] duration-[180ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:hover:translate-y-0 group"
+    >
+      <div className="inline-flex items-center gap-2 text-[18px] leading-[28px] font-normal text-black group-hover:text-[#0369A1] transition-colors">
+        <span>{title}</span>
+        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
       </div>
-    </div>
-  </Link>
+      <p className="text-[14px] text-[#6B7280] mt-1">{subtitle}</p>
+
+      <div className="mt-3">
+        <span className="inline-block rounded-full bg-[#E0F2FE] text-[#0369A1] text-[12px] font-medium px-3 py-1">
+          {badgeText}
+        </span>
+      </div>
+
+      <div className="mt-6 grid grid-cols-3 gap-4 items-start text-center max-w-[360px]">
+        {slots.map((slot, idx) => (
+          <div key={idx} className="flex flex-col items-center">
+            <div className="w-11 h-11 flex items-center justify-center mb-2">
+              {slot.crest ? (
+                <TeamCrest crest={slot.crest} size={44} />
+              ) : slot.isSilhouette ? (
+                <div className="w-11 h-11 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                  <User className="w-6 h-6 fill-current" />
+                </div>
+              ) : (
+                <img
+                  src={slot.avatar || '/images/athlete-1.jpg'}
+                  alt={slot.label}
+                  className="w-11 h-11 rounded-full object-cover border border-gray-200"
+                />
+              )}
+            </div>
+            <span className="text-[13px] font-semibold text-black leading-tight truncate max-w-full">
+              {slot.label}
+            </span>
+            <span className="text-[12px] text-[#6B7280] mt-0.5 truncate max-w-full">
+              {slot.sublabel}
+            </span>
+          </div>
+        ))}
+
+        <div className="flex flex-col items-center">
+          <div className="h-11 flex items-center justify-center mb-2">
+            <span className="inline-flex items-center justify-center px-3.5 h-[40px] min-w-[54px] rounded-full bg-[#0369A1] text-white text-[13px] font-bold">
+              <CountUp
+                value={counter.value}
+                prefix={counter.prefix}
+                suffix={counter.suffix}
+              />
+            </span>
+          </div>
+          <span className="text-[13px] font-medium text-[#0369A1]">See all</span>
+        </div>
+      </div>
+    </Link>
+  </m.div>
 );
 
 export const UpdatesSection: React.FC = () => {
@@ -92,7 +107,13 @@ export const UpdatesSection: React.FC = () => {
           Explore updates from colleges
         </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <m.div
+          variants={staggerContainer}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+        >
           <UpdateCard
             title="Recruiting Needs"
             subtitle="See what positions programs are recruiting"
@@ -110,7 +131,7 @@ export const UpdatesSection: React.FC = () => {
                 crest: { bg: '#1E3A8A', accent: '#FACC15', text: '#FACC15', monogram: 'OU', shape: 'circle' },
               },
             ]}
-            counterText="+14K"
+            counter={{ prefix: '+', value: 14, suffix: 'K' }}
           />
 
           <UpdateCard
@@ -130,7 +151,7 @@ export const UpdatesSection: React.FC = () => {
                 crest: { bg: '#1E293B', accent: '#94A3B8', text: '#FFFFFF', monogram: 'CLB', shape: 'rounded' },
               },
             ]}
-            counterText="+4K"
+            counter={{ prefix: '+', value: 4, suffix: 'K' }}
           />
 
           <UpdateCard
@@ -150,16 +171,22 @@ export const UpdatesSection: React.FC = () => {
                 crest: { bg: '#1E3A8A', accent: '#FBBF24', text: '#FFFFFF', monogram: 'DU', shape: 'shield' },
               },
             ]}
-            counterText="+613"
+            counter={{ prefix: '+', value: 613 }}
           />
-        </div>
+        </m.div>
 
         {/* Explore player updates */}
         <h2 className="text-[20px] lg:text-[24px] font-semibold leading-[28px] lg:leading-[32px] text-black mt-12 sm:mt-14 mb-5">
           Explore player updates
         </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <m.div
+          variants={staggerContainer}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.15 }}
+          className="grid grid-cols-1 md:grid-cols-2 gap-4"
+        >
           <UpdateCard
             title="Commitments"
             subtitle="See which programs are landing top talent"
@@ -177,7 +204,7 @@ export const UpdatesSection: React.FC = () => {
                 isSilhouette: true,
               },
             ]}
-            counterText="+188K"
+            counter={{ prefix: '+', value: 188, suffix: 'K' }}
           />
 
           <UpdateCard
@@ -197,9 +224,9 @@ export const UpdatesSection: React.FC = () => {
                 avatar: '/images/athlete-7.jpg',
               },
             ]}
-            counterText="+2K"
+            counter={{ prefix: '+', value: 2, suffix: 'K' }}
           />
-        </div>
+        </m.div>
       </div>
     </section>
   );

@@ -10,6 +10,7 @@ import {
   TeamProfile,
 } from '../data/mockData';
 import { TeamCrest } from './BrandAssets';
+import { AnimatedModal } from './motion/AnimatedModal';
 
 type SelectedEntity =
   | { type: 'athlete'; data: AthleteProfile }
@@ -359,15 +360,14 @@ export const DiscoveryCarousels: React.FC<{ activeTab?: 'athletes' | 'teams' | '
       </div>
 
       {/* Quick Profile Modal */}
-      {selected && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-          onClick={() => setSelected(null)}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <AnimatedModal
+        open={Boolean(selected)}
+        onClose={() => setSelected(null)}
+        ariaLabel={selected ? selected.data.name : 'Profile details'}
+        panelClassName="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+      >
+        {selected && (
+          <>
             <div className="bg-[#F6F6F6] px-6 py-5 flex items-center justify-between border-b border-gray-200">
               <div className="flex items-center gap-4">
                 {selected.type === 'team' ? (
@@ -489,15 +489,15 @@ export const DiscoveryCarousels: React.FC<{ activeTab?: 'athletes' | 'teams' | '
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="px-4 py-2.5 rounded-lg border border-gray-300 text-[14px] font-medium text-[#111827] hover:bg-gray-50"
+                  className="px-4 py-2.5 rounded-lg border border-gray-300 text-[14px] font-medium text-[#111827] hover:bg-gray-50 active:scale-[0.97] transition-[transform,colors] duration-[90ms]"
                 >
                   Close
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </AnimatedModal>
     </section>
   );
 };

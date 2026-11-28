@@ -24,26 +24,62 @@ export async function initDatabase(): Promise<void> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
-      role VARCHAR(20) NOT NULL CHECK (role IN ('athlete', 'coach', 'academy')),
+      role VARCHAR(20) DEFAULT 'pending' CHECK (role IN ('pending', 'athlete', 'coach', 'academy')),
       full_name VARCHAR(150) NOT NULL,
+      username VARCHAR(80) UNIQUE,
       email VARCHAR(255) UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
-      sport VARCHAR(100) NOT NULL,
+      sport_category VARCHAR(80),
+      sport VARCHAR(100),
+      career_level VARCHAR(100),
+      level VARCHAR(100),
       grad_year VARCHAR(10),
       program_level VARCHAR(100),
+      city VARCHAR(120),
+      country VARCHAR(120),
+      credit_balance INTEGER NOT NULL DEFAULT 0,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       last_login_at TIMESTAMPTZ
     );
   `);
 
-  // Migrate existing check constraint if table was created earlier with 'parent'
+  // Safe additive migrations for pre-existing tables without dropping data
   await pool.query(`
-    ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-    ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('athlete', 'coach', 'academy'));
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(80);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS sport_category VARCHAR(80);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS career_level VARCHAR(100);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS level VARCHAR(100);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS city VARCHAR(120);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS country VARCHAR(120);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS credit_balance INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE users ALTER COLUMN role SET DEFAULT 'pending';
+    ALTER TABLE users ALTER COLUMN role DROP NOT NULL;
+    ALTER TABLE users ALTER COLUMN sport DROP NOT NULL;
   `);
 
   await pool.query(`
+    ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+    ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('pending', 'athlete', 'coach', 'academy'));
+  `);
+
+  await pool.query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users (username) WHERE username IS NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_users_email ON users (email);
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS credit_ledger (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      delta INTEGER NOT NULL,
+      reason VARCHAR(80) NOT NULL,
+      reference_id VARCHAR(120),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_credit_ledger_user_id ON credit_ledger (user_id);
   `);
 
   await pool.query(`

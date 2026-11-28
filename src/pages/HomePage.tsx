@@ -6,6 +6,7 @@ import { UpdatesSection } from '../components/UpdatesSection';
 import { TestimonialsSection } from '../components/TestimonialsSection';
 import { JoinNetworkSection } from '../components/JoinNetworkSection';
 import { Footer } from '../components/Footer';
+import { Reveal } from '../components/motion/Reveal';
 
 export const HomePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'athletes' | 'teams' | 'coaches'>('athletes');
@@ -15,10 +16,18 @@ export const HomePage: React.FC = () => {
       <Navbar />
       <main className="flex-1">
         <HeroSearch onTabChange={setActiveTab} />
-        <DiscoveryCarousels activeTab={activeTab} />
-        <UpdatesSection />
-        <TestimonialsSection />
-        <JoinNetworkSection />
+        <Reveal>
+          <DiscoveryCarousels activeTab={activeTab} />
+        </Reveal>
+        <Reveal>
+          <UpdatesSection />
+        </Reveal>
+        <Reveal>
+          <TestimonialsSection />
+        </Reveal>
+        <Reveal>
+          <JoinNetworkSection />
+        </Reveal>
       </main>
       <Footer />
     </div>

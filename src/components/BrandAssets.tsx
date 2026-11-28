@@ -1,14 +1,26 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface LogoProps {
   variant?: 'dark' | 'light';
   className?: string;
 }
 
+// Track first mount per page session so sheen runs once only, never on hover or route swaps
+let hasPlayedLogoSheen = false;
+
 export const BusyPlayersLogo: React.FC<LogoProps> = ({
   variant = 'dark',
   className = 'h-[34px] sm:h-[38px] w-auto',
 }) => {
+  const [playSheen, setPlaySheen] = useState(false);
+
+  useEffect(() => {
+    if (!hasPlayedLogoSheen) {
+      hasPlayedLogoSheen = true;
+      setPlaySheen(true);
+    }
+  }, []);
+
   // 'light' variant uses bright metallic logo on black backgrounds; 'dark' uses slate/blue logo on white backgrounds
   const src =
     variant === 'light'
@@ -16,11 +28,13 @@ export const BusyPlayersLogo: React.FC<LogoProps> = ({
       : '/images/busyplayers-logo-light.png';
 
   return (
-    <img
-      src={src}
-      alt="Busy Players"
-      className={`select-none object-contain ${className}`}
-    />
+    <span className={playSheen ? 'logo-sheen-active' : 'inline-flex'}>
+      <img
+        src={src}
+        alt="Busy Players"
+        className={`select-none object-contain ${className}`}
+      />
+    </span>
   );
 };
 

@@ -20,6 +20,9 @@ import {
 import { BusyPlayersLogo } from '../components/BrandAssets';
 import { useAuth } from '../context/AuthContext';
 import { COACH_GRADES, LEVELS_LIST, PLAYER_CAREER_LEVELS, SPORTS_LIST } from '../data/options';
+import { AnimatePresence } from 'framer-motion';
+import * as m from 'framer-motion/m';
+import { durations, ease } from '../lib/motion';
 
 type RoleType = 'athlete' | 'coach' | 'academy';
 
@@ -316,7 +319,7 @@ export const JoinPage: React.FC = () => {
   const parsedRole: RoleType =
     initialRole === 'coach' || initialRole === 'academy' ? initialRole : 'athlete';
 
-  const { user, setUser } = useAuth();
+  const { user, setAuthSession } = useAuth();
   const [role, setRole] = useState<RoleType>(parsedRole);
   const [name, setName] = useState(searchParams.get('name') || '');
   const [email, setEmail] = useState('');
@@ -382,7 +385,7 @@ export const JoinPage: React.FC = () => {
         return;
       }
 
-      setUser(data.user);
+      setAuthSession(data.user, data.token);
       setCreatedUser(true);
     } catch {
       setErrorMsg('Unable to reach server. Make sure the backend API is running.');
@@ -411,26 +414,34 @@ export const JoinPage: React.FC = () => {
             </p>
           </div>
           <div className="space-y-2.5 pt-2">
+            {activeUser.username && (
+              <Link
+                to={`/u/${activeUser.username}`}
+                className="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold text-[15px] transition-colors"
+              >
+                <span>View Your Public Profile (@{activeUser.username})</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
+            <Link
+              to="/desk"
+              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-[#0284C7]/30 bg-[#E0F2FE]/40 text-[#0284C7] font-semibold text-[14px] hover:bg-[#E0F2FE]/70 transition-colors"
+            >
+              <span>Open Member Desk ({activeUser.creditBalance ?? 250} credits)</span>
+            </Link>
             <Link
               to={
                 activeUser.role === 'coach'
                   ? `/app/athletes?sport=${encodeURIComponent(activeUser.sport)}`
                   : `/app/recruiting-needs`
               }
-              className="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] text-white font-semibold text-[15px] transition-colors"
+              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg border border-gray-200 text-[#111827] font-medium text-[14px] hover:bg-gray-50 transition-colors"
             >
               <span>
                 {activeUser.role === 'coach'
                   ? 'Browse Matching Players'
                   : 'Explore Recruiting Needs'}
               </span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-            <Link
-              to="/"
-              className="block w-full py-2.5 rounded-lg border border-gray-200 text-[#111827] font-medium text-[14px] hover:bg-gray-50"
-            >
-              Return to Homepage
             </Link>
           </div>
         </div>
@@ -482,7 +493,10 @@ export const JoinPage: React.FC = () => {
           </div>
 
           {errorMsg && (
-            <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-[13px] text-red-700">
+            <div
+              key={errorMsg}
+              className="animate-error-shake mb-4 rounded-lg bg-red-50 border border-[#B91C1C] px-3.5 py-2.5 text-[13px] text-red-700"
+            >
               {errorMsg}
             </div>
           )}
@@ -518,61 +532,81 @@ export const JoinPage: React.FC = () => {
                 />
               </div>
 
-              {role === 'coach' ? (
-                <div>
-                  <label htmlFor="join-grade" className="block text-[13px] font-semibold text-[#111827] mb-1">
-                    Coaching Grade
-                  </label>
-                  <select
-                    id="join-grade"
-                    value={coachGrade}
-                    onChange={(e) => setCoachGrade(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0369A1] focus:ring-4 focus:ring-[#0369A1]/10"
+              <AnimatePresence mode="wait">
+                {role === 'coach' ? (
+                  <m.div
+                    key="coach-level"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: durations.crossfade, ease: ease.hover }}
                   >
-                    {COACH_GRADES.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : role === 'academy' ? (
-                <div>
-                  <label htmlFor="join-academy-level" className="block text-[13px] font-semibold text-[#111827] mb-1">
-                    Academy Level
-                  </label>
-                  <select
-                    id="join-academy-level"
-                    value={academyLevel}
-                    onChange={(e) => setAcademyLevel(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0369A1] focus:ring-4 focus:ring-[#0369A1]/10"
+                    <label htmlFor="join-grade" className="block text-[13px] font-semibold text-[#111827] mb-1">
+                      Coaching Grade
+                    </label>
+                    <select
+                      id="join-grade"
+                      value={coachGrade}
+                      onChange={(e) => setCoachGrade(e.target.value)}
+                      className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15"
+                    >
+                      {COACH_GRADES.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </m.div>
+                ) : role === 'academy' ? (
+                  <m.div
+                    key="academy-level"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: durations.crossfade, ease: ease.hover }}
                   >
-                    {LEVELS_LIST.map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        {lvl}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <div>
-                  <label htmlFor="join-career-level" className="block text-[13px] font-semibold text-[#111827] mb-1">
-                    Career Level
-                  </label>
-                  <select
-                    id="join-career-level"
-                    value={careerLevel}
-                    onChange={(e) => setCareerLevel(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0369A1] focus:ring-4 focus:ring-[#0369A1]/10"
+                    <label htmlFor="join-academy-level" className="block text-[13px] font-semibold text-[#111827] mb-1">
+                      Academy Level
+                    </label>
+                    <select
+                      id="join-academy-level"
+                      value={academyLevel}
+                      onChange={(e) => setAcademyLevel(e.target.value)}
+                      className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15"
+                    >
+                      {LEVELS_LIST.map((lvl) => (
+                        <option key={lvl} value={lvl}>
+                          {lvl}
+                        </option>
+                      ))}
+                    </select>
+                  </m.div>
+                ) : (
+                  <m.div
+                    key="athlete-level"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: durations.crossfade, ease: ease.hover }}
                   >
-                    {PLAYER_CAREER_LEVELS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                    <label htmlFor="join-career-level" className="block text-[13px] font-semibold text-[#111827] mb-1">
+                      Career Level
+                    </label>
+                    <select
+                      id="join-career-level"
+                      value={careerLevel}
+                      onChange={(e) => setCareerLevel(e.target.value)}
+                      className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15"
+                    >
+                      {PLAYER_CAREER_LEVELS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </m.div>
+                )}
+              </AnimatePresence>
             </div>
 
             <div>
@@ -639,7 +673,7 @@ export const JoinPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-colors flex items-center justify-center gap-2 mt-2"
+              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-[transform,colors] duration-[90ms] active:scale-[0.97] flex items-center justify-center gap-2 mt-2"
             >
               {submitting ? (
                 <>
@@ -675,7 +709,7 @@ export const JoinPage: React.FC = () => {
 };
 
 export const SignInPage: React.FC = () => {
-  const { user, setUser } = useAuth();
+  const { user, setAuthSession } = useAuth();
   const [view, setView] = useState<'form' | 'forgot' | 'reset' | 'done'>('form');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -721,7 +755,7 @@ export const SignInPage: React.FC = () => {
         return;
       }
 
-      setUser(data.user);
+      setAuthSession(data.user, data.token);
       setView('done');
     } catch {
       setErrorMsg('Unable to reach server. Make sure the backend API is running.');
@@ -853,7 +887,10 @@ export const SignInPage: React.FC = () => {
           </p>
 
           {errorMsg && (
-            <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-[13px] text-red-700">
+            <div
+              key={errorMsg}
+              className="animate-error-shake mb-4 rounded-lg bg-red-50 border border-[#B91C1C] px-3.5 py-2.5 text-[13px] text-red-700"
+            >
               {errorMsg}
             </div>
           )}
@@ -879,7 +916,7 @@ export const SignInPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-[transform,colors] duration-[90ms] active:scale-[0.97] flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <>
@@ -917,7 +954,10 @@ export const SignInPage: React.FC = () => {
           )}
 
           {errorMsg && (
-            <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-[13px] text-red-700">
+            <div
+              key={errorMsg}
+              className="animate-error-shake mb-4 rounded-lg bg-red-50 border border-[#B91C1C] px-3.5 py-2.5 text-[13px] text-red-700"
+            >
               {errorMsg}
             </div>
           )}
@@ -963,7 +1003,7 @@ export const SignInPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-[transform,colors] duration-[90ms] active:scale-[0.97] flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <>
@@ -994,7 +1034,10 @@ export const SignInPage: React.FC = () => {
           )}
 
           {errorMsg && (
-            <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-[13px] text-red-700">
+            <div
+              key={errorMsg}
+              className="animate-error-shake mb-4 rounded-lg bg-red-50 border border-[#B91C1C] px-3.5 py-2.5 text-[13px] text-red-700"
+            >
               {errorMsg}
             </div>
           )}
@@ -1071,7 +1114,7 @@ export const SignInPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-colors flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-[transform,colors] duration-[90ms] active:scale-[0.97] flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <>
