@@ -10,16 +10,8 @@ const DISCOVER_LINKS = [
   { label: 'Coaches', to: '/app/coaches' },
 ];
 
-const ACTIVITY_LINKS = [
-  { label: 'Commitments', to: '/app/commitments' },
-  { label: 'Recruiting needs', to: '/app/recruiting-needs' },
-  { label: 'Transfer portal', to: '/app/portal-announcements' },
-  { label: 'Coaching jobs', to: '/app/job-openings' },
-  { label: 'Camps and events', to: '/app/events/map' },
-];
-
 export const Navbar: React.FC = () => {
-  const [openMenu, setOpenMenu] = useState<'discover' | 'activity' | null>(null);
+  const [discoverOpen, setDiscoverOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -33,19 +25,19 @@ export const Navbar: React.FC = () => {
   };
 
   useEffect(() => {
-    setOpenMenu(null);
+    setDiscoverOpen(false);
     setMobileOpen(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (navRef.current && !navRef.current.contains(e.target as Node)) {
-        setOpenMenu(null);
+        setDiscoverOpen(false);
       }
     };
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setOpenMenu(null);
+        setDiscoverOpen(false);
         setMobileOpen(false);
       }
     };
@@ -65,71 +57,36 @@ export const Navbar: React.FC = () => {
           aria-label="Main"
           className="max-w-[1440px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-2"
         >
-          {/* Left: Brand Logo + Dropdown Triggers */}
-          <div className="flex items-center gap-6 min-w-0">
+          {/* Left: Brand Logo + Discover Dropdown */}
+          <div className="flex items-center gap-7 lg:gap-8 min-w-0">
             <Link to="/" className="shrink-0 focus:outline-none" aria-label="Busy Players Home">
-              <BusyPlayersLogo variant="dark" className="h-[28px] sm:h-[32px] lg:h-[34px] w-auto" />
+              <BusyPlayersLogo variant="dark" className="h-[28px] sm:h-[32px] lg:h-[36px] w-auto" />
             </Link>
 
-            <div className="hidden lg:flex items-center gap-6">
+            <div className="hidden lg:flex items-center">
               {/* Discover Dropdown */}
               <div className="relative">
                 <button
                   type="button"
-                  onClick={() => setOpenMenu((prev) => (prev === 'discover' ? null : 'discover'))}
-                  aria-expanded={openMenu === 'discover'}
-                  className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#111827] hover:text-[#0369A1] transition-colors py-2"
+                  onClick={() => setDiscoverOpen((prev) => !prev)}
+                  aria-expanded={discoverOpen}
+                  className="inline-flex items-center gap-2 text-[14px] font-medium text-[#111827] hover:text-[#0369A1] transition-colors py-2"
                 >
                   <span>Discover</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                      openMenu === 'discover' ? 'rotate-180' : ''
+                      discoverOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
 
-                {openMenu === 'discover' && (
+                {discoverOpen && (
                   <div
                     role="dialog"
                     aria-label="Discover menu"
                     className="absolute left-0 top-full mt-2 w-[220px] rounded-xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.14)] border border-gray-100 py-2.5 z-50"
                   >
                     {DISCOVER_LINKS.map((item) => (
-                      <Link
-                        key={item.to}
-                        to={item.to}
-                        className="block px-5 py-2.5 text-[14px] font-medium text-[#111827] hover:bg-gray-50 hover:text-[#0369A1] transition-colors"
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Activity Dropdown */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setOpenMenu((prev) => (prev === 'activity' ? null : 'activity'))}
-                  aria-expanded={openMenu === 'activity'}
-                  className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#111827] hover:text-[#0369A1] transition-colors py-2"
-                >
-                  <span>Activity</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                      openMenu === 'activity' ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                {openMenu === 'activity' && (
-                  <div
-                    role="dialog"
-                    aria-label="Activity menu"
-                    className="absolute left-0 top-full mt-2 w-[220px] rounded-xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.14)] border border-gray-100 py-2.5 z-50"
-                  >
-                    {ACTIVITY_LINKS.map((item) => (
                       <Link
                         key={item.to}
                         to={item.to}
@@ -252,23 +209,6 @@ export const Navbar: React.FC = () => {
               </h3>
               <div className="flex flex-col divide-y divide-gray-100">
                 {DISCOVER_LINKS.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="py-3 text-[16px] font-medium text-[#111827]"
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <h3 className="text-[13px] font-bold uppercase tracking-wider text-gray-500 mb-2">
-                Activity
-              </h3>
-              <div className="flex flex-col divide-y divide-gray-100">
-                {ACTIVITY_LINKS.map((item) => (
                   <Link
                     key={item.to}
                     to={item.to}
