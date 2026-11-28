@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express, { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -9,14 +10,39 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import { initDatabase, pool } from './db';
 
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
-const JWT_SECRET = process.env.JWT_SECRET || 'busyplayers_dev_jwt_secret_change_in_prod';
+const HOST = process.env.HOST || (IS_PRODUCTION ? '0.0.0.0' : '127.0.0.1');
+
+// In production, JWT_SECRET must be explicitly set — no insecure fallback
+const JWT_SECRET = process.env.JWT_SECRET
+  || (IS_PRODUCTION ? (() => { throw new Error('JWT_SECRET environment variable is required in production'); })()
+     : 'busyplayers_dev_jwt_secret_change_in_prod');
+
 const COOKIE_NAME = 'bp_session';
 const VALID_ROLES = new Set(['athlete', 'coach', 'academy']);
 
+// Trust proxy in production (Hostingial reverse proxy / load balancer)
+if (IS_PRODUCTION) {
+  app.set('trust proxy', 1);
+}
+
+// Security headers
+app.use((_req: Request, res: Response, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (IS_PRODUCTION) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
+
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
 interface DbUserRow {
@@ -300,9 +326,18 @@ app.post('/api/auth/reset-password', async (req: Request, res: Response) => {
 });
 
 // Serve built frontend assets in production if dist/ exists
-const distDir = path.resolve(process.cwd(), 'dist');
+const distDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 if (fs.existsSync(path.join(distDir, 'index.html'))) {
-  app.use(express.static(distDir));
+  // Static assets with caching (hashed filenames get long cache)
+  app.use('/assets', express.static(path.join(distDir, 'assets'), {
+    maxAge: IS_PRODUCTION ? '1y' : 0,
+    immutable: IS_PRODUCTION,
+  }));
+  app.use(express.static(distDir, {
+    maxAge: IS_PRODUCTION ? '1h' : 0,
+    index: false, // We handle index.html via the SPA fallback below
+  }));
+  // SPA fallback: all non-API GET requests serve index.html
   app.use((req: Request, res: Response, next) => {
     if (req.method !== 'GET' || req.path.startsWith('/api')) {
       next();
@@ -315,10 +350,35 @@ if (fs.existsSync(path.join(distDir, 'index.html'))) {
 async function startServer() {
   await initDatabase();
   console.log('Connected to Neon PostgreSQL and verified auth tables.');
-  app.listen(PORT, '127.0.0.1', () => {
-    console.log(`Busy Players API server running on http://127.0.0.1:${PORT}`);
+
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`Busy Players server running on http://${HOST}:${PORT} [${IS_PRODUCTION ? 'production' : 'development'}]`);
   });
+
+  // Graceful shutdown
+  const shutdown = (signal: string) => {
+    console.log(`\n${signal} received — shutting down gracefully...`);
+    server.close(async () => {
+      try { await pool.end(); } catch { /* ignore */ }
+      console.log('Server closed.');
+      process.exit(0);
+    });
+    // Force exit after 10 seconds
+    setTimeout(() => { process.exit(1); }, 10_000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
+
+// Global error safety nets
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled rejection:', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught exception:', err);
+  process.exit(1);
+});
 
 startServer().catch((err) => {
   console.error('Failed to start server:', err);

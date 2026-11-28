@@ -15,6 +15,11 @@ export const pool = new Pool({
   connectionTimeoutMillis: 15000,
 });
 
+// Log pool errors without crashing
+pool.on('error', (err) => {
+  console.error('PostgreSQL pool background error:', err.message);
+});
+
 export async function initDatabase(): Promise<void> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
