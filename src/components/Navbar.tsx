@@ -59,9 +59,9 @@ export const Navbar: React.FC = () => {
         >
           {/* Left: Brand Logo */}
           <div className="flex flex-none items-center h-full">
-            <span className="px-4 md:px-6 md:pl-8">
+            <span className="px-4 md:pl-8 md:pr-3">
               <Link to="/" className="inline-flex items-center focus:outline-none" aria-label="Busy Players Home">
-                <BusyPlayersLogo variant="dark" className="h-[26px] sm:h-[30px] lg:h-[32px] w-auto" />
+                <BusyPlayersLogo variant="dark" className="h-[28px] sm:h-[36px] lg:h-[44px] w-auto" />
               </Link>
             </span>
           </div>
@@ -73,7 +73,7 @@ export const Navbar: React.FC = () => {
                 type="button"
                 onClick={() => setDiscoverOpen((prev) => !prev)}
                 aria-expanded={discoverOpen}
-                className="py-4 px-6 flex items-center gap-3 text-[14px] font-medium text-[#1f2937] hover:text-[#0369A1] focus:outline-none transition-colors"
+                className="py-4 px-5 flex items-center gap-2.5 text-[14px] font-medium text-[#1f2937] hover:text-[#0369A1] focus:outline-none transition-colors"
               >
                 <span>Discover</span>
                 <ChevronDown
