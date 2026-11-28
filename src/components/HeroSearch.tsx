@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Search, X } from 'lucide-react';
 import * as m from 'framer-motion/m';
 import { COACH_GRADES, COUNTRIES_LIST, LEVELS_LIST, PLAYER_CAREER_LEVELS, SPORTS_LIST } from '../data/options';
-import { CountUp } from './motion/CountUp';
 import { durations, ease } from '../lib/motion';
 
 type SearchTab = 'athletes' | 'teams' | 'coaches';
@@ -12,9 +11,6 @@ const TAB_CONFIG: Record<
   SearchTab,
   {
     label: string;
-    countValue: number;
-    countDecimals: number;
-    countSuffix: string;
     headlineLines: [string, string];
     mobileLabel: string;
     targetPath: string;
@@ -22,27 +18,18 @@ const TAB_CONFIG: Record<
 > = {
   athletes: {
     label: 'Players',
-    countValue: 1.5,
-    countDecimals: 1,
-    countSuffix: 'M',
     headlineLines: ['Connect with', 'Players'],
     mobileLabel: 'Find players',
     targetPath: '/app/athletes',
   },
   teams: {
     label: 'Academies',
-    countValue: 166.3,
-    countDecimals: 1,
-    countSuffix: 'K',
     headlineLines: ['Explore great', 'academies'],
     mobileLabel: 'Find academies',
     targetPath: '/app/teams',
   },
   coaches: {
     label: 'Coaches',
-    countValue: 176.7,
-    countDecimals: 1,
-    countSuffix: 'K',
     headlineLines: ['Find trusted', 'coaches'],
     mobileLabel: 'Find coaches',
     targetPath: '/app/coaches',
@@ -239,13 +226,6 @@ export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | '
                   }`}
                 >
                   <span className="truncate">{tab.label}</span>
-                  <span className="hidden md:inline text-[13px] lg:text-[14px] font-normal text-gray-400">
-                    <CountUp
-                      value={tab.countValue}
-                      decimals={tab.countDecimals}
-                      suffix={tab.countSuffix}
-                    />
-                  </span>
                   {isActive && (
                     <m.span
                       layoutId="hero-role-tab-underline"
