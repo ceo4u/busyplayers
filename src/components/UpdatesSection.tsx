@@ -32,7 +32,7 @@ const UpdateCard: React.FC<UpdateCardProps> = ({
     to={to}
     className="block bg-white rounded-xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] border border-gray-100 hover:shadow-md transition-shadow group"
   >
-    <div className="inline-flex items-center gap-2 text-[19px] font-normal text-[#1f2937] group-hover:text-[#0369A1] transition-colors">
+    <div className="inline-flex items-center gap-2 text-[18px] leading-[28px] font-normal text-black group-hover:text-[#0369A1] transition-colors">
       <span>{title}</span>
       <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
     </div>
@@ -62,7 +62,7 @@ const UpdateCard: React.FC<UpdateCardProps> = ({
               />
             )}
           </div>
-          <span className="text-[13px] font-semibold text-[#1f2937] leading-tight truncate max-w-full">
+          <span className="text-[13px] font-semibold text-black leading-tight truncate max-w-full">
             {slot.label}
           </span>
           <span className="text-[12px] text-[#6B7280] mt-0.5 truncate max-w-full">
@@ -88,7 +88,7 @@ export const UpdatesSection: React.FC = () => {
     <section className="bg-[#F4F5F7] py-14 sm:py-20 lg:py-24 px-4 sm:px-6">
       <div className="max-w-[1290px] mx-auto">
         {/* Explore updates from colleges */}
-        <h2 className="text-[22px] lg:text-[24px] font-medium tracking-[-0.015em] text-[#1f2937] mb-5">
+        <h2 className="text-[20px] lg:text-[24px] font-semibold leading-[28px] lg:leading-[32px] text-black mb-5">
           Explore updates from colleges
         </h2>
 
@@ -155,7 +155,7 @@ export const UpdatesSection: React.FC = () => {
         </div>
 
         {/* Explore player updates */}
-        <h2 className="text-[22px] lg:text-[24px] font-medium tracking-[-0.015em] text-[#1f2937] mt-12 sm:mt-14 mb-5">
+        <h2 className="text-[20px] lg:text-[24px] font-semibold leading-[28px] lg:leading-[32px] text-black mt-12 sm:mt-14 mb-5">
           Explore player updates
         </h2>
 

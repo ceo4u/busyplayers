@@ -40,12 +40,12 @@ const CarouselHeader: React.FC<CarouselHeaderProps> = ({
     <div>
       <Link
         to={to}
-        className="inline-flex items-center gap-2 text-[22px] lg:text-[24px] font-medium text-[#111827] hover:text-[#0369A1] transition-colors group"
+        className="inline-flex items-center gap-2 text-[22px] lg:text-[24px] font-medium text-black hover:text-[#0369A1] transition-colors group"
       >
         <span>{title}</span>
         <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-0.5" />
       </Link>
-      <p className="text-[14px] text-[#6B7280] mt-0.5">{subtitle}</p>
+      <p className="text-[15px] sm:text-[16px] leading-5 text-[#6B7280] mt-1">{subtitle}</p>
     </div>
 
     <div className="flex items-center gap-2 shrink-0">
@@ -233,10 +233,10 @@ export const DiscoveryCarousels: React.FC = () => {
                   />
                 </div>
                 <div className="px-4 pt-7 pb-4 flex-1 flex flex-col justify-end">
-                  <h4 className="text-[17px] font-medium text-[#1f2937] truncate leading-snug">
+                  <h4 className="text-[18px] font-semibold text-black truncate leading-[1.4]">
                     {athlete.name}
                   </h4>
-                  <p className="text-[13px] text-[#6B7280] truncate mt-0.5">
+                  <p className="text-[14px] text-[#6B7280] truncate mt-0.5">
                     {athlete.level} &bull; {athlete.city}, {athlete.state}
                   </p>
                   <p className="text-[12px] text-[#6B7280] truncate mt-1">
@@ -278,11 +278,11 @@ export const DiscoveryCarousels: React.FC = () => {
                   </div>
                 </div>
                 <div className="px-4 pt-7 pb-4 flex-1 flex flex-col justify-end">
-                  <h4 className="text-[17px] font-medium text-[#1f2937] truncate leading-snug">
+                  <h4 className="text-[18px] font-semibold text-black truncate leading-[1.4]">
                     {team.name}
                   </h4>
-                  <p className="text-[13px] text-[#6B7280] truncate mt-0.5">
-                    {team.level} &bull; {team.city}, {team.state}
+                  <p className="text-[14px] text-[#6B7280] truncate mt-0.5">
+                    {team.level} &bull; {team.city}, {team.country === 'United States' ? team.state : team.country}
                   </p>
                   <p className="text-[12px] text-[#6B7280] truncate mt-1">
                     {team.sport === 'Volleyball (W)' ? "Women's Volleyball" : team.sport}
@@ -326,10 +326,10 @@ export const DiscoveryCarousels: React.FC = () => {
                   />
                 </div>
                 <div className="px-4 pt-7 pb-4 flex-1 flex flex-col justify-end">
-                  <h4 className="text-[17px] font-medium text-[#1f2937] truncate leading-snug">
+                  <h4 className="text-[18px] font-semibold text-black truncate leading-[1.4]">
                     {coach.name}
                   </h4>
-                  <p className="text-[13px] text-[#6B7280] truncate mt-0.5">
+                  <p className="text-[14px] text-[#6B7280] truncate mt-0.5">
                     {coach.role} at {coach.team}
                   </p>
                   <p className="text-[12px] text-[#6B7280] truncate mt-1">{coach.sport}</p>

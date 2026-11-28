@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Search, X } from 'lucide-react';
-import { COACH_GRADES, LEVELS_LIST, LOCATIONS_LIST, PLAYER_CAREER_LEVELS, SPORTS_LIST } from '../data/options';
+import { COACH_GRADES, COUNTRIES_LIST, LEVELS_LIST, PLAYER_CAREER_LEVELS, SPORTS_LIST } from '../data/options';
 
 type SearchTab = 'athletes' | 'teams' | 'coaches';
 
@@ -83,7 +83,9 @@ const ComboboxSegment: React.FC<ComboboxSegmentProps> = ({
         className="flex items-center justify-between gap-2 pl-7 pr-5 py-3.5 cursor-pointer"
       >
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-medium text-[#1f2937] leading-tight">{label}</div>
+          <div className="text-[15px] lg:text-[16px] font-semibold lg:font-medium text-black leading-5">
+            {label}
+          </div>
           <input
             type="text"
             role="combobox"
@@ -100,7 +102,7 @@ const ComboboxSegment: React.FC<ComboboxSegmentProps> = ({
               setOpen(true);
               if (!e.target.value) onChange('');
             }}
-            className="w-full bg-transparent text-[14px] text-[#374151] placeholder:text-[#6B7280] focus:outline-none truncate mt-0.5 leading-snug"
+            className="w-full bg-transparent text-[15px] lg:text-[16px] text-[#374151] placeholder:text-[#6B7280] focus:outline-none truncate mt-0.5 leading-snug"
           />
         </div>
         <ChevronDown className="w-4 h-4 text-[#6B7280] shrink-0" />
@@ -169,7 +171,7 @@ export const HeroSearch: React.FC = () => {
     if (activeTab === 'athletes' && careerLevel) params.set('level', careerLevel);
     if (activeTab === 'teams' && level) params.set('level', level);
     if (activeTab === 'coaches' && coachGrade) params.set('level', coachGrade);
-    if (location) params.set('state', location);
+    if (location) params.set('country', location);
     const qs = params.toString();
     setMobileModalOpen(false);
     navigate(qs ? `${current.targetPath}?${qs}` : current.targetPath);
@@ -260,9 +262,9 @@ export const HeroSearch: React.FC = () => {
 
             <ComboboxSegment
               label="Location"
-              placeholder="Any state"
+              placeholder="Any country"
               value={location}
-              options={LOCATIONS_LIST}
+              options={COUNTRIES_LIST}
               onChange={setLocation}
             />
 
@@ -290,7 +292,7 @@ export const HeroSearch: React.FC = () => {
                 : activeTab === 'coaches'
                   ? coachGrade || 'Any Grade'
                   : level || 'Any level'}{' '}
-              &bull; {location || 'Any location'}
+              &bull; {location || 'Any country'}
             </div>
           </div>
           <span className="w-[44px] h-[44px] rounded-full bg-black text-white flex items-center justify-center shrink-0">
@@ -395,8 +397,8 @@ export const HeroSearch: React.FC = () => {
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full border border-gray-300 rounded-lg px-3.5 py-2.5 text-[14px]"
               >
-                <option value="">Any state</option>
-                {LOCATIONS_LIST.map((loc) => (
+                <option value="">Any country</option>
+                {COUNTRIES_LIST.map((loc) => (
                   <option key={loc} value={loc}>
                     {loc}
                   </option>

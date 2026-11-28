@@ -59,7 +59,7 @@ export const Navbar: React.FC = () => {
         >
           {/* Left: Brand Logo */}
           <div className="flex flex-none items-center h-full">
-            <span className="px-4 md:pl-8 md:pr-3">
+            <span className="px-4 md:pl-8 md:pr-6">
               <Link to="/" className="inline-flex items-center focus:outline-none" aria-label="Busy Players Home">
                 <BusyPlayersLogo variant="dark" className="h-[28px] sm:h-[36px] lg:h-[44px] w-auto" />
               </Link>
@@ -67,7 +67,7 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Center-Left: Discover Dropdown */}
-          <div className="hidden flex-1 my-0 lg:flex items-center">
+          <div className="hidden flex-1 my-0 lg:flex items-center lg:pl-2 xl:pl-3">
             <div className="relative">
               <button
                 type="button"

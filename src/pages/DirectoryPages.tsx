@@ -12,6 +12,7 @@ import {
 import {
   COACH_GRADES,
   CONFERENCES_LIST,
+  COUNTRIES_LIST,
   LEVELS_LIST,
   LOCATIONS_LIST,
   PLAYER_CAREER_LEVELS,
@@ -26,6 +27,7 @@ export const AthletesPage: React.FC = () => {
   const [level, setLevel] = useState(searchParams.get('level') || '');
   const [position, setPosition] = useState(searchParams.get('pos') || '');
   const [state, setState] = useState(searchParams.get('state') || '');
+  const [country, setCountry] = useState(searchParams.get('country') || '');
   const [sort, setSort] = useState('Distance');
   const [page, setPage] = useState(1);
   const [selectedAthlete, setSelectedAthlete] = useState<AthleteProfile | null>(null);
@@ -36,6 +38,7 @@ export const AthletesPage: React.FC = () => {
     setLevel('');
     setPosition('');
     setState('');
+    setCountry('');
     setSearchParams({});
   };
 
@@ -48,9 +51,10 @@ export const AthletesPage: React.FC = () => {
       if (level && a.level !== level) return false;
       if (position && !a.positions.split(',').map((p) => p.trim()).includes(position)) return false;
       if (state && a.state !== state) return false;
+      if (country && a.country !== country) return false;
       return true;
     }).sort((a, b) => (sort === 'Newest' ? b.gradYear.localeCompare(a.gradYear) : 0));
-  }, [search, sport, level, position, state, sort]);
+  }, [search, sport, level, position, state, country, sort]);
 
   return (
     <DirectoryShell
@@ -68,6 +72,7 @@ export const AthletesPage: React.FC = () => {
           onChange: setLevel,
         },
         { key: 'pos', label: 'Position', value: position, options: POSITIONS_LIST, onChange: setPosition },
+        { key: 'country', label: 'Any Country', value: country, options: COUNTRIES_LIST, onChange: setCountry },
         { key: 'state', label: 'State', value: state, options: LOCATIONS_LIST, onChange: setState },
       ]}
       onResetFilters={resetAll}
@@ -199,7 +204,7 @@ export const TeamsPage: React.FC = () => {
   const [sport, setSport] = useState(searchParams.get('sport') || '');
   const [level, setLevel] = useState(searchParams.get('level') || '');
   const [state, setState] = useState(searchParams.get('state') || '');
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState(searchParams.get('country') || '');
   const [conference, setConference] = useState('');
   const [sort, setSort] = useState('Distance');
   const [page, setPage] = useState(1);
@@ -242,8 +247,8 @@ export const TeamsPage: React.FC = () => {
       filters={[
         { key: 'sport', label: 'All sports', value: sport, options: SPORTS_LIST, onChange: setSport, isPrimaryOutline: true },
         { key: 'level', label: 'Level', value: level, options: LEVELS_LIST, onChange: setLevel },
+        { key: 'country', label: 'Any Country', value: country, options: COUNTRIES_LIST, onChange: setCountry },
         { key: 'state', label: 'State', value: state, options: LOCATIONS_LIST, onChange: setState },
-        { key: 'country', label: 'Country', value: country, options: ['United States', 'International'], onChange: setCountry },
         { key: 'conf', label: 'Conference', value: conference, options: CONFERENCES_LIST, onChange: setConference },
       ]}
       onResetFilters={resetAll}
@@ -272,7 +277,7 @@ export const TeamsPage: React.FC = () => {
                   {team.name}
                 </Link>
                 <div className="text-[13.5px] text-[#374151] mt-0.5">
-                  {team.level} &bull; {team.city}, {team.state}
+                  {team.level} &bull; {team.city}, {team.country === 'United States' ? team.state : team.country}
                 </div>
                 <span className="inline-block mt-1.5 px-2 py-0.5 rounded bg-[#F3F4F6] text-[#4B5563] text-[12px]">
                   {team.sport === 'Volleyball (W)' ? "Women's Volleyball" : team.sport}
@@ -306,7 +311,7 @@ export const CoachesPage: React.FC = () => {
   const [sport, setSport] = useState(searchParams.get('sport') || '');
   const [level, setLevel] = useState(searchParams.get('level') || '');
   const [state, setState] = useState(searchParams.get('state') || '');
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState(searchParams.get('country') || '');
   const [sort, setSort] = useState('Distance');
   const [page, setPage] = useState(1);
 
@@ -351,8 +356,8 @@ export const CoachesPage: React.FC = () => {
           options: COACH_GRADES.map((o) => o.label),
           onChange: setLevel,
         },
+        { key: 'country', label: 'Any Country', value: country, options: COUNTRIES_LIST, onChange: setCountry },
         { key: 'state', label: 'State', value: state, options: LOCATIONS_LIST, onChange: setState },
-        { key: 'country', label: 'Country', value: country, options: ['United States', 'Canada'], onChange: setCountry },
       ]}
       onResetFilters={resetAll}
       countText={`${filtered.length} matching coaches (176.7K total network)`}
