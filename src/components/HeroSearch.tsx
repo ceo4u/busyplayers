@@ -152,8 +152,13 @@ const ComboboxSegment: React.FC<ComboboxSegmentProps> = ({
   );
 };
 
-export const HeroSearch: React.FC = () => {
+export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | 'coaches') => void }> = ({ onTabChange }) => {
   const [activeTab, setActiveTab] = useState<SearchTab>('athletes');
+
+  const handleTabChange = (tab: SearchTab) => {
+    setActiveTab(tab);
+    onTabChange?.(tab);
+  };
   const [sport, setSport] = useState('');
   const [careerLevel, setCareerLevel] = useState('');
   const [coachGrade, setCoachGrade] = useState('');
@@ -201,7 +206,7 @@ export const HeroSearch: React.FC = () => {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveTab(tabKey)}
+                  onClick={() => handleTabChange(tabKey)}
                   className={`p-2 rounded-xl text-[13.5px] sm:text-[15px] lg:text-[16px] font-medium flex items-center justify-center gap-1.5 transition-all ${
                     isActive
                       ? 'bg-white text-[#1f2937] shadow-sm'

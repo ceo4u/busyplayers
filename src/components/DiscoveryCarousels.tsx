@@ -146,7 +146,7 @@ const CarouselTrack: React.FC<CarouselTrackProps> = ({
   );
 };
 
-export const DiscoveryCarousels: React.FC = () => {
+export const DiscoveryCarousels: React.FC<{ activeTab?: 'athletes' | 'teams' | 'coaches' }> = ({ activeTab = 'athletes' }) => {
   const athletesRef = useRef<HTMLDivElement>(null);
   const teamsRef = useRef<HTMLDivElement>(null);
   const coachesRef = useRef<HTMLDivElement>(null);
@@ -158,6 +158,8 @@ export const DiscoveryCarousels: React.FC = () => {
   });
 
   const [selected, setSelected] = useState<SelectedEntity>(null);
+  const [animKey, setAnimKey] = useState(0);
+  const prevTabRef = useRef(activeTab);
 
   const updateScrollFlags = useCallback(
     (key: 'athletes' | 'teams' | 'coaches', ref: React.RefObject<HTMLDivElement>) => {
@@ -184,6 +186,13 @@ export const DiscoveryCarousels: React.FC = () => {
     return () => window.removeEventListener('resize', syncAll);
   }, [updateScrollFlags]);
 
+  useEffect(() => {
+    if (prevTabRef.current !== activeTab) {
+      prevTabRef.current = activeTab;
+      setAnimKey((k) => k + 1);
+    }
+  }, [activeTab]);
+
   const scrollTrack = (ref: React.RefObject<HTMLDivElement>, direction: -1 | 1) => {
     const el = ref.current;
     if (!el) return;
@@ -195,13 +204,18 @@ export const DiscoveryCarousels: React.FC = () => {
     el.scrollTo({ left: target, behavior: 'smooth' });
   };
 
+  const academiesFirst = activeTab === 'teams';
   const baseballAthletes = ATHLETES_CAROUSEL.slice(0, 8);
 
   return (
     <section className="bg-white pt-10 pb-16 lg:pb-24 px-4 sm:px-6">
       <div className="max-w-[1290px] mx-auto flex flex-col gap-[60px]">
-        {/* 1. Players Carousel */}
-        <div>
+        {/* Players Carousel — slides down when Academies tab is active */}
+        <div
+          key={`players-${animKey}`}
+          style={{ order: academiesFirst ? 2 : 1 }}
+          className={academiesFirst ? 'carousel-slide-down' : 'carousel-slide-up'}
+        >
           <CarouselHeader
             title="Players"
             subtitle="Recruit uncommitted baseball players"
@@ -249,7 +263,11 @@ export const DiscoveryCarousels: React.FC = () => {
         </div>
 
         {/* 2. Academies Carousel */}
-        <div>
+        <div
+          key={`academies-${animKey}`}
+          style={{ order: academiesFirst ? 1 : 2 }}
+          className={academiesFirst ? 'carousel-slide-up' : 'carousel-slide-down'}
+        >
           <CarouselHeader
             title="Academies"
             subtitle="Reach high school women's volleyball academies"

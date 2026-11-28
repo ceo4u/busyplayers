@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -6,6 +6,7 @@ import {
   Award,
   Building2,
   CheckCircle2,
+  ChevronDown,
   Eye,
   EyeOff,
   GraduationCap,
@@ -21,6 +22,64 @@ import { useAuth } from '../context/AuthContext';
 import { COACH_GRADES, LEVELS_LIST, PLAYER_CAREER_LEVELS, SPORTS_LIST } from '../data/options';
 
 type RoleType = 'athlete' | 'coach' | 'academy';
+
+/* ─── Styled Sport Dropdown ────────────────────────────────── */
+const SportSelect: React.FC<{
+  value: string;
+  onChange: (v: string) => void;
+  id?: string;
+}> = ({ value, onChange, id }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative w-full" id={id}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={`w-full flex items-center justify-between bg-white border rounded-xl py-2.5 px-3.5 text-[14px] text-[#111827] transition-all shadow-sm hover:shadow ${
+          open
+            ? 'border-[#0369A1] ring-4 ring-[#0369A1]/10'
+            : 'border-gray-200 hover:border-gray-300'
+        }`}
+      >
+        <span className="font-medium truncate">{value}</span>
+        <ChevronDown
+          className={`w-4 h-4 text-gray-400 shrink-0 ml-2 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute z-50 mt-1.5 w-full bg-white border border-gray-200 rounded-xl shadow-xl overflow-hidden">
+          <div className="max-h-[220px] overflow-y-auto overscroll-contain py-1 scroll-smooth">
+            {SPORTS_LIST.map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => { onChange(s); setOpen(false); }}
+                className={`w-full text-left px-4 py-2 text-[13.5px] transition-colors ${
+                  s === value
+                    ? 'bg-[#0369A1]/8 text-[#0369A1] font-semibold'
+                    : 'text-[#374151] hover:bg-gray-50'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const ROLE_OPTIONS: Array<{
   id: RoleType;
@@ -452,18 +511,11 @@ export const JoinPage: React.FC = () => {
                 <label htmlFor="join-sport" className="block text-[13px] font-semibold text-[#111827] mb-1">
                   Primary Sport
                 </label>
-                <select
+                <SportSelect
                   id="join-sport"
                   value={sport}
-                  onChange={(e) => setSport(e.target.value)}
-                  className="w-full bg-white border border-gray-300 rounded-lg py-2.5 px-3 text-[14px] text-[#111827] focus:outline-none focus:border-[#0369A1] focus:ring-4 focus:ring-[#0369A1]/10"
-                >
-                  {SPORTS_LIST.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSport}
+                />
               </div>
 
               {role === 'coach' ? (
