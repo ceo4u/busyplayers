@@ -141,7 +141,7 @@ const AuthShell: React.FC<AuthShellProps> = ({ mode, roleContext = 'athlete', ch
         : 'Get discovered and earn your next-level roster spot.';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F4F5F7]">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
       {/* Mobile / Tablet Compact Black Header */}
       <header className="lg:hidden bg-black px-5 py-4 flex items-center justify-between border-b border-neutral-800">
         <Link to="/" aria-label="Busy Players Home">
@@ -261,9 +261,9 @@ const AuthShell: React.FC<AuthShellProps> = ({ mode, roleContext = 'athlete', ch
         {/* Right Form Panel */}
         <section className="flex-1 lg:col-span-7 flex flex-col justify-between px-4 py-8 sm:px-8 sm:py-12">
           <div className="flex-1 flex items-center justify-center">
-            <div className="w-full max-w-[460px] bg-white rounded-2xl border border-gray-200/90 shadow-[0_12px_36px_rgba(0,0,0,0.06)] p-6 sm:p-9">
+            <div className="w-full max-w-[460px] bg-white rounded-2xl border border-[#E5E0D8] shadow-[0_12px_36px_rgba(0,0,0,0.06)] p-6 sm:p-9">
               {/* Auth Mode Switcher Pill */}
-              <div className="grid grid-cols-2 rounded-xl bg-[#F3F5F8] p-1 mb-6 border border-gray-200/80">
+              <div className="grid grid-cols-2 rounded-xl bg-[#F3EFEA] p-1 mb-6 border border-[#E5E0D8]">
                 <Link
                   to="/join"
                   className={`py-2 rounded-lg text-center text-[14px] font-semibold transition-all ${
@@ -417,7 +417,7 @@ export const JoinPage: React.FC = () => {
             {activeUser.username && (
               <Link
                 to={`/u/${activeUser.username}`}
-                className="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold text-[15px] transition-colors"
+                className="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-black hover:bg-[#1f2937] text-white font-semibold text-[15px] transition-colors"
               >
                 <span>View Your Public Profile (@{activeUser.username})</span>
                 <ArrowRight className="w-4 h-4" />
@@ -673,7 +673,7 @@ export const JoinPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-[transform,colors] duration-[90ms] active:scale-[0.97] flex items-center justify-center gap-2 mt-2"
+              className="w-full py-3 rounded-lg bg-black hover:bg-[#1f2937] disabled:opacity-60 text-white font-semibold text-[15px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 mt-2"
             >
               {submitting ? (
                 <>
@@ -855,7 +855,7 @@ export const SignInPage: React.FC = () => {
           <div className="space-y-2.5 pt-2">
             <Link
               to="/app/athletes"
-              className="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] text-white font-semibold text-[15px] transition-colors"
+              className="flex items-center justify-center gap-2 w-full py-3 rounded-lg bg-black hover:bg-[#1f2937] text-white font-semibold text-[15px] transition-colors"
             >
               <span>Go to Player Directory</span>
               <ArrowRight className="w-4 h-4" />
@@ -916,7 +916,7 @@ export const SignInPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-[transform,colors] duration-[90ms] active:scale-[0.97] flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-lg bg-black hover:bg-[#1f2937] disabled:opacity-60 text-white font-semibold text-[15px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <>
@@ -1003,7 +1003,7 @@ export const SignInPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-[transform,colors] duration-[90ms] active:scale-[0.97] flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-lg bg-black hover:bg-[#1f2937] disabled:opacity-60 text-white font-semibold text-[15px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <>
@@ -1114,7 +1114,7 @@ export const SignInPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-lg bg-[#0369A1] hover:bg-[#025a8a] disabled:opacity-60 text-white font-semibold text-[15px] transition-[transform,colors] duration-[90ms] active:scale-[0.97] flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-lg bg-black hover:bg-[#1f2937] disabled:opacity-60 text-white font-semibold text-[15px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2"
             >
               {submitting ? (
                 <>

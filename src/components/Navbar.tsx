@@ -51,7 +51,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 w-full bg-white shadow-sm h-20">
+      <header className="fixed top-0 left-0 right-0 z-40 w-full bg-white/95 backdrop-blur-sm border-b border-[#E5E0D8] h-20">
         <nav
           ref={navRef}
           aria-label="Main"
@@ -127,13 +127,13 @@ export const Navbar: React.FC = () => {
               <>
                 <Link
                   to="/join"
-                  className="hidden sm:inline-block py-2 px-4 rounded text-[14px] font-medium text-[#1f2937] hover:text-[#0369A1] transition-colors"
+                  className="hidden sm:inline-block py-2 px-4 rounded-md text-[14px] font-medium text-[#111827] hover:text-[#0284C7] transition-colors"
                 >
                   Sign up
                 </Link>
                 <Link
                   to="/signin"
-                  className="py-2 px-3.5 sm:px-4 rounded border border-[#1f2937] text-[14px] font-medium text-[#1f2937] hover:bg-gray-50 transition-colors"
+                  className="py-2 px-3.5 sm:px-4 rounded-md border border-[#111827] text-[14px] font-medium text-[#111827] hover:border-[#0284C7] hover:text-[#0284C7] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150"
                 >
                   Log in
                 </Link>

@@ -38,72 +38,82 @@ const UpdateCard: React.FC<UpdateCardProps> = ({
   counter,
 }) => (
   <m.div variants={staggerItem}>
-    <Link
-      to={to}
-      className="block h-full bg-white rounded-xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.06)] border border-gray-100 hover:border-[#0284C7] hover:-translate-y-[2px] hover:shadow-md transition-[transform,border-color,box-shadow] duration-[180ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:hover:translate-y-0 group"
+    <m.div
+      whileHover={{ y: -4 }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
+      className="h-full"
     >
-      <div className="inline-flex items-center gap-2 text-[18px] leading-[28px] font-normal text-black group-hover:text-[#0369A1] transition-colors">
-        <span>{title}</span>
-        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-      </div>
-      <p className="text-[14px] text-[#6B7280] mt-1">{subtitle}</p>
-
-      <div className="mt-3">
-        <span className="inline-block rounded-full bg-[#E0F2FE] text-[#0369A1] text-[12px] font-medium px-3 py-1">
-          {badgeText}
-        </span>
-      </div>
-
-      <div className="mt-6 grid grid-cols-3 gap-4 items-start text-center max-w-[360px]">
-        {slots.map((slot, idx) => (
-          <div key={idx} className="flex flex-col items-center">
-            <div className="w-11 h-11 flex items-center justify-center mb-2">
-              {slot.crest ? (
-                <TeamCrest crest={slot.crest} size={44} />
-              ) : slot.isSilhouette ? (
-                <div className="w-11 h-11 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
-                  <User className="w-6 h-6 fill-current" />
-                </div>
-              ) : (
-                <img
-                  src={slot.avatar || '/images/athlete-1.jpg'}
-                  alt={slot.label}
-                  className="w-11 h-11 rounded-full object-cover border border-gray-200"
-                />
-              )}
-            </div>
-            <span className="text-[13px] font-semibold text-black leading-tight truncate max-w-full">
-              {slot.label}
-            </span>
-            <span className="text-[12px] text-[#6B7280] mt-0.5 truncate max-w-full">
-              {slot.sublabel}
-            </span>
-          </div>
-        ))}
-
-        <div className="flex flex-col items-center">
-          <div className="h-11 flex items-center justify-center mb-2">
-            <span className="inline-flex items-center justify-center px-3.5 h-[40px] min-w-[54px] rounded-full bg-[#0369A1] text-white text-[13px] font-bold">
-              <CountUp
-                value={counter.value}
-                prefix={counter.prefix}
-                suffix={counter.suffix}
-              />
-            </span>
-          </div>
-          <span className="text-[13px] font-medium text-[#0369A1]">See all</span>
+      <Link
+        to={to}
+        className="block h-full bg-white rounded-xl border border-[#E5E0D8] shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:border-[#0284C7] hover:shadow-[0_12px_24px_rgba(0,0,0,0.08)] transition-[border-color,box-shadow] duration-200 p-5 group"
+      >
+        <div className="inline-flex items-center gap-2 text-lg font-bold text-[#111827] group-hover:text-[#0284C7] transition-colors">
+          <span>{title}</span>
+          <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-1" />
         </div>
-      </div>
-    </Link>
+        <p className="text-sm text-[#4B5563] mt-1">{subtitle}</p>
+
+        <div>
+          <span className="bg-[#F3EFEA] text-[#B45309] px-2.5 py-1 rounded-md text-xs font-medium inline-block mt-2">
+            {badgeText}
+          </span>
+        </div>
+
+        <div className="mt-6 grid grid-cols-3 gap-4 items-start text-center max-w-[360px]">
+          {slots.map((slot, idx) => (
+            <div key={idx} className="flex flex-col items-center">
+              <div className="w-11 h-11 flex items-center justify-center mb-2">
+                {slot.crest ? (
+                  <div className="rounded-lg ring-2 ring-white">
+                    <TeamCrest crest={slot.crest} size={44} />
+                  </div>
+                ) : slot.isSilhouette ? (
+                  <div className="w-11 h-11 rounded-full bg-[#F3EFEA] ring-2 ring-white border border-[#E5E0D8] flex items-center justify-center text-[#4B5563]">
+                    <User className="w-5 h-5 fill-current" />
+                  </div>
+                ) : (
+                  <img
+                    src={slot.avatar || '/images/athlete-1.jpg'}
+                    alt={slot.label}
+                    className="w-11 h-11 rounded-full object-cover ring-2 ring-white border border-[#E5E0D8] shadow-sm"
+                  />
+                )}
+              </div>
+              <span className="text-[13px] font-semibold text-[#111827] leading-tight truncate max-w-full">
+                {slot.label}
+              </span>
+              <span className="text-xs text-[#4B5563] mt-0.5 truncate max-w-full">
+                {slot.sublabel}
+              </span>
+            </div>
+          ))}
+
+          <div className="flex flex-col items-center">
+            <div className="h-11 flex items-center justify-center mb-2">
+              <span className="inline-flex items-center justify-center px-3.5 h-[40px] min-w-[54px] rounded-full bg-[#0284C7] text-white text-[13px] font-bold group-hover:scale-[1.02] transition-transform duration-150">
+                <CountUp
+                  value={counter.value}
+                  prefix={counter.prefix}
+                  suffix={counter.suffix}
+                />
+              </span>
+            </div>
+            <span className="text-xs font-semibold text-[#4B5563] group-hover:text-[#0284C7] transition-colors">
+              See all
+            </span>
+          </div>
+        </div>
+      </Link>
+    </m.div>
   </m.div>
 );
 
 export const UpdatesSection: React.FC = () => {
   return (
-    <section className="bg-[#F4F5F7] py-14 sm:py-20 lg:py-24 px-4 sm:px-6">
+    <section className="bg-[#FAF8F5] border-t border-[#E5E0D8] py-14 sm:py-20 lg:py-24 px-4 sm:px-6">
       <div className="max-w-[1290px] mx-auto">
         {/* Explore updates from colleges */}
-        <h2 className="text-[20px] lg:text-[24px] font-semibold leading-[28px] lg:leading-[32px] text-black mb-5">
+        <h2 className="text-[20px] lg:text-[24px] font-bold leading-[28px] lg:leading-[32px] text-[#111827] mb-5">
           Explore updates from colleges
         </h2>
 
@@ -176,7 +186,7 @@ export const UpdatesSection: React.FC = () => {
         </m.div>
 
         {/* Explore player updates */}
-        <h2 className="text-[20px] lg:text-[24px] font-semibold leading-[28px] lg:leading-[32px] text-black mt-12 sm:mt-14 mb-5">
+        <h2 className="text-[20px] lg:text-[24px] font-bold leading-[28px] lg:leading-[32px] text-[#111827] mt-12 sm:mt-14 mb-5">
           Explore player updates
         </h2>
 

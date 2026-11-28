@@ -1,8 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, MapPin, User } from 'lucide-react';
+import { ArrowRight, ChevronRight, MapPin, User } from 'lucide-react';
+import * as m from 'framer-motion/m';
 import { DirectoryShell } from '../components/DirectoryShell';
 import { TeamCrest } from '../components/BrandAssets';
+import {
+  CARD_LIFT_MOTION,
+  CLUBHOUSE_CARD_BASE,
+  ClubhouseEmptyState,
+} from '../components/cards/ClubhouseCards';
 import {
   CAMPS_EVENTS_DATA,
   COACHING_JOBS_DATA,
@@ -72,60 +78,73 @@ export const CommitmentsPage: React.FC = () => {
       currentPage={page}
       onPageChange={setPage}
     >
-      {filtered.map((item) => (
-        <div
-          key={item.id}
-          className="px-5 py-5 grid grid-cols-1 md:grid-cols-2 gap-5 items-center hover:bg-gray-50/70 transition-colors"
-        >
-          {/* Left: Athlete */}
-          <div className="flex items-center gap-4 min-w-0">
-            {item.athleteAvatar ? (
-              <img
-                src={item.athleteAvatar}
-                alt={item.athleteName}
-                className="w-14 h-14 rounded-full object-cover border border-gray-200 shrink-0"
-              />
-            ) : (
-              <div className="w-14 h-14 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 shrink-0">
-                <User className="w-7 h-7 fill-current" />
-              </div>
-            )}
-            <div className="min-w-0">
-              <div className="text-[15px]">
-                <Link to="/join" className="font-semibold text-[#0369A1] hover:underline">
-                  {item.athleteName}
-                </Link>
-                <span className="text-[#0369A1] text-[13px] ml-1.5">&bull; {item.postedAgo}</span>
-              </div>
-              <div className="text-[13.5px] text-[#374151] mt-0.5">
-                HS {item.gradYear} &bull; {item.athleteLocation}
-              </div>
-              <div className="text-[13px] text-[#4B5563] mt-0.5">{item.sport}</div>
-            </div>
-          </div>
-
-          {/* Right: College Program */}
-          <div className="flex items-center justify-between gap-4 min-w-0">
+      {filtered.length > 0 ? (
+        filtered.map((item) => (
+          <m.div
+            key={item.id}
+            {...CARD_LIFT_MOTION}
+            className={`group p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-5 items-center ${CLUBHOUSE_CARD_BASE}`}
+          >
+            {/* Left: Athlete */}
             <div className="flex items-center gap-4 min-w-0">
-              <div className="w-12 h-12 rounded-lg border border-gray-100 bg-white flex items-center justify-center shrink-0">
-                <TeamCrest crest={item.crest} size={44} />
-              </div>
+              {item.athleteAvatar ? (
+                <img
+                  src={item.athleteAvatar}
+                  alt={item.athleteName}
+                  className="w-14 h-14 rounded-full object-cover ring-2 ring-white border border-[#E5E0D8] shadow-sm shrink-0"
+                />
+              ) : (
+                <div className="w-14 h-14 rounded-full bg-[#F3EFEA] ring-2 ring-white border border-[#E5E0D8] flex items-center justify-center text-[#4B5563] shrink-0">
+                  <User className="w-7 h-7 fill-current" />
+                </div>
+              )}
               <div className="min-w-0">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">
-                  {item.gradYear} COMMIT
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <Link
+                    to="/join"
+                    className="text-lg font-bold text-[#111827] group-hover:text-[#0284C7] hover:underline transition-colors"
+                  >
+                    {item.athleteName}
+                  </Link>
+                  <span className="text-[#0284C7] text-xs font-medium">&bull; {item.postedAgo}</span>
                 </div>
-                <div className="text-[16px] font-bold text-[#111827] truncate">
-                  {item.schoolName}
-                </div>
-                <div className="text-[13px] text-[#6B7280] mt-0.5">
-                  {item.level} &bull; {item.schoolLocation}
-                </div>
+                <p className="text-sm text-[#4B5563] mt-0.5">
+                  HS {item.gradYear} &bull; {item.athleteLocation}
+                </p>
+                <span className="bg-[#F3EFEA] text-[#B45309] px-2.5 py-1 rounded-md text-xs font-medium inline-block mt-2">
+                  {item.sport}
+                </span>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-gray-400 shrink-0" />
-          </div>
-        </div>
-      ))}
+
+            {/* Right: College Program */}
+            <div className="flex items-center justify-between gap-4 min-w-0">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-12 h-12 rounded-xl border border-[#E5E0D8] ring-2 ring-white bg-white shadow-sm flex items-center justify-center shrink-0">
+                  <TeamCrest crest={item.crest} size={42} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#B45309]">
+                    {item.gradYear} COMMIT
+                  </div>
+                  <div className="text-lg font-bold text-[#111827] truncate">
+                    {item.schoolName}
+                  </div>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <span className="bg-[#0284C7]/10 text-[#0284C7] px-2.5 py-0.5 rounded-md text-xs font-medium">
+                      {item.level}
+                    </span>
+                    <span className="text-sm text-[#4B5563]">{item.schoolLocation}</span>
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-[#4B5563] group-hover:text-[#0284C7] group-hover:translate-x-1 transition-all duration-150 shrink-0" />
+            </div>
+          </m.div>
+        ))
+      ) : (
+        <ClubhouseEmptyState message="No commitments match those filters." onReset={resetAll} />
+      )}
     </DirectoryShell>
   );
 };
@@ -176,33 +195,49 @@ export const RecruitingNeedsPage: React.FC = () => {
       onResetFilters={resetAll}
       countText="14,901 recruiting needs"
     >
-      {filtered.map((item) => (
-        <div key={item.id} className="px-6 py-6 hover:bg-gray-50/70 transition-colors">
-          <div className="mb-3">
-            <TeamCrest crest={item.crest} size={50} />
-          </div>
-          <Link
-            to="/join"
-            className="text-[17px] font-bold text-[#0369A1] hover:underline inline-block"
+      {filtered.length > 0 ? (
+        filtered.map((item) => (
+          <m.div
+            key={item.id}
+            {...CARD_LIFT_MOTION}
+            className={`group p-5 ${CLUBHOUSE_CARD_BASE}`}
           >
-            {item.title}
-          </Link>
-          <div className="text-[14px] font-semibold text-[#111827] mt-0.5">{item.schoolSport}</div>
-          <div className="text-[13px] text-[#6B7280]">
-            {item.level} in {item.location}
-          </div>
+            <div className="mb-3 inline-flex rounded-xl ring-2 ring-white border border-[#E5E0D8] p-1 bg-white shadow-sm">
+              <TeamCrest crest={item.crest} size={46} />
+            </div>
+            <div>
+              <Link
+                to="/join"
+                className="text-lg font-bold text-[#111827] group-hover:text-[#0284C7] hover:underline transition-colors inline-block"
+              >
+                {item.title}
+              </Link>
+            </div>
+            <div className="text-sm font-semibold text-[#111827] mt-0.5">{item.schoolSport}</div>
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <span className="bg-[#0284C7]/10 text-[#0284C7] px-2.5 py-1 rounded-md text-xs font-medium">
+                {item.level}
+              </span>
+              <span className="bg-[#F3EFEA] text-[#B45309] px-2.5 py-1 rounded-md text-xs font-medium">
+                {item.sport}
+              </span>
+              <span className="text-sm text-[#4B5563]">in {item.location}</span>
+            </div>
 
-          <div className="flex items-center gap-3 mt-4">
-            <img
-              src={item.coachAvatar}
-              alt={item.coachName}
-              className="w-8 h-8 rounded-full object-cover border border-gray-200"
-            />
-            <p className="text-[14px] text-[#374151] italic">{item.quote}</p>
-          </div>
-          <div className="text-[12.5px] text-gray-500 mt-3">{item.postedAgo}</div>
-        </div>
-      ))}
+            <div className="flex items-center gap-3 mt-4 pt-3 border-t border-[#E5E0D8]/60">
+              <img
+                src={item.coachAvatar}
+                alt={item.coachName}
+                className="w-9 h-9 rounded-full object-cover ring-2 ring-white border border-[#E5E0D8] shadow-sm shrink-0"
+              />
+              <p className="text-sm text-[#4B5563] italic">{item.quote}</p>
+            </div>
+            <div className="text-xs text-[#4B5563] mt-3">{item.postedAgo}</div>
+          </m.div>
+        ))
+      ) : (
+        <ClubhouseEmptyState message="No recruiting needs match those filters." onReset={resetAll} />
+      )}
     </DirectoryShell>
   );
 };
@@ -238,43 +273,60 @@ export const TransferPortalPage: React.FC = () => {
       onResetFilters={resetAll}
       countText="2,140 transfer portal athletes"
     >
-      {filtered.map((item) => (
-        <div key={item.id} className="px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-gray-50/70">
-          <div className="flex items-center gap-4 min-w-0">
-            <img
-              src={item.avatar}
-              alt={item.athleteName}
-              className="w-14 h-14 rounded-full object-cover border border-gray-200 shrink-0"
-            />
-            <div className="min-w-0">
-              <Link to="/join" className="text-[16px] font-semibold text-[#0369A1] hover:underline">
-                {item.athleteName}
-              </Link>
-              <span className="text-[13px] text-gray-500 ml-2">&bull; {item.postedAgo}</span>
-              <div className="text-[13.5px] text-[#374151] mt-0.5">
-                {item.previousSchool} ({item.previousLevel}) &bull; {item.eligibility}
-              </div>
-              <div className="flex flex-wrap gap-1.5 mt-1.5">
-                <span className="px-2 py-0.5 rounded bg-[#F3F4F6] text-[#4B5563] text-[12px]">
-                  {item.positions}
-                </span>
-                <span className="px-2 py-0.5 rounded bg-[#F3F4F6] text-[#4B5563] text-[12px]">
-                  {item.heightWeight}
-                </span>
-                <span className="px-2 py-0.5 rounded bg-[#F3F4F6] text-[#4B5563] text-[12px]">
-                  {item.sport}
-                </span>
+      {filtered.length > 0 ? (
+        filtered.map((item) => (
+          <m.div
+            key={item.id}
+            {...CARD_LIFT_MOTION}
+            className={`group p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${CLUBHOUSE_CARD_BASE}`}
+          >
+            <div className="flex items-center gap-4 min-w-0">
+              <img
+                src={item.avatar}
+                alt={item.athleteName}
+                className="w-14 h-14 rounded-full object-cover ring-2 ring-white border border-[#E5E0D8] shadow-sm shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Link
+                    to="/join"
+                    className="text-lg font-bold text-[#111827] group-hover:text-[#0284C7] hover:underline transition-colors"
+                  >
+                    {item.athleteName}
+                  </Link>
+                  <span className="text-xs text-[#4B5563]">&bull; {item.postedAgo}</span>
+                </div>
+                <p className="text-sm text-[#4B5563] mt-0.5">
+                  {item.previousSchool} &bull; {item.eligibility}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span className="bg-[#0284C7]/10 text-[#0284C7] px-2.5 py-1 rounded-md text-xs font-medium">
+                    {item.previousLevel}
+                  </span>
+                  <span className="bg-[#F3EFEA] text-[#B45309] px-2.5 py-1 rounded-md text-xs font-medium">
+                    {item.sport}
+                  </span>
+                  <span className="px-2.5 py-1 rounded-md bg-[#FAF8F5] border border-[#E5E0D8] text-[#4B5563] text-xs font-medium">
+                    {item.positions}
+                  </span>
+                  <span className="px-2.5 py-1 rounded-md bg-[#FAF8F5] border border-[#E5E0D8] text-[#4B5563] text-xs font-medium">
+                    {item.heightWeight}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-          <Link
-            to="/join"
-            className="inline-block self-start sm:self-center shrink-0 px-4 py-2 rounded-md border border-[#0369A1] text-[#0369A1] text-[13px] font-semibold hover:bg-[#E0F2FE]/40"
-          >
-            View Portal Profile
-          </Link>
-        </div>
-      ))}
+            <Link
+              to="/join"
+              className="inline-flex items-center gap-1.5 self-start sm:self-center shrink-0 px-4 py-2 rounded-lg border border-[#0284C7] text-[#0284C7] text-sm font-semibold hover:bg-[#0284C7] hover:text-white hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 group/link"
+            >
+              <span>View Portal Profile</span>
+              <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover/link:translate-x-1" />
+            </Link>
+          </m.div>
+        ))
+      ) : (
+        <ClubhouseEmptyState message="No transfer portal profiles match those filters." onReset={resetAll} />
+      )}
     </DirectoryShell>
   );
 };
@@ -310,30 +362,48 @@ export const CoachingJobsPage: React.FC = () => {
       onResetFilters={resetAll}
       countText="4,120 open coaching jobs"
     >
-      {filtered.map((job) => (
-        <div key={job.id} className="px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-gray-50/70">
-          <div className="flex items-center gap-4 min-w-0">
-            <TeamCrest crest={job.crest} size={48} className="shrink-0" />
-            <div className="min-w-0">
-              <Link to="/join" className="text-[16px] font-semibold text-[#0369A1] hover:underline">
-                {job.title}
-              </Link>
-              <div className="text-[14px] font-medium text-[#111827] mt-0.5">
-                {job.organization} &bull; {job.level}
+      {filtered.length > 0 ? (
+        filtered.map((job) => (
+          <m.div
+            key={job.id}
+            {...CARD_LIFT_MOTION}
+            className={`group p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${CLUBHOUSE_CARD_BASE}`}
+          >
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-12 h-12 rounded-xl border border-[#E5E0D8] ring-2 ring-white bg-white shadow-sm flex items-center justify-center shrink-0">
+                <TeamCrest crest={job.crest} size={42} />
               </div>
-              <div className="text-[13px] text-gray-500 mt-0.5">
-                {job.location} &bull; {job.sport} &bull; {job.employmentType} &bull; {job.postedAgo}
+              <div className="min-w-0">
+                <Link
+                  to="/join"
+                  className="text-lg font-bold text-[#111827] group-hover:text-[#0284C7] hover:underline transition-colors block"
+                >
+                  {job.title}
+                </Link>
+                <p className="text-sm text-[#4B5563] mt-0.5">
+                  {job.organization} &bull; {job.location} &bull; {job.employmentType} &bull; {job.postedAgo}
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span className="bg-[#0284C7]/10 text-[#0284C7] px-2.5 py-1 rounded-md text-xs font-medium">
+                    {job.level}
+                  </span>
+                  <span className="bg-[#F3EFEA] text-[#B45309] px-2.5 py-1 rounded-md text-xs font-medium">
+                    {job.sport}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-          <Link
-            to="/join"
-            className="inline-block self-start sm:self-center shrink-0 px-4 py-2 rounded-md bg-[#0369A1] text-white text-[13px] font-semibold hover:bg-[#025a8a]"
-          >
-            Apply
-          </Link>
-        </div>
-      ))}
+            <Link
+              to="/join"
+              className="inline-block self-start sm:self-center shrink-0 px-4 py-2 rounded-lg bg-[#0284C7] text-white text-sm font-semibold hover:bg-[#0369A1] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150"
+            >
+              Apply
+            </Link>
+          </m.div>
+        ))
+      ) : (
+        <ClubhouseEmptyState message="No coaching jobs match those filters." onReset={resetAll} />
+      )}
     </DirectoryShell>
   );
 };
@@ -369,34 +439,51 @@ export const CampsEventsPage: React.FC = () => {
       onResetFilters={resetAll}
       countText="613 upcoming camps & showcase events"
     >
-      {filtered.map((evt) => (
-        <div key={evt.id} className="px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-gray-50/70">
-          <div className="flex items-center gap-4 min-w-0">
-            <TeamCrest crest={evt.crest} size={48} className="shrink-0" />
-            <div className="min-w-0">
-              <Link to="/join" className="text-[16px] font-semibold text-[#0369A1] hover:underline">
-                {evt.title}
-              </Link>
-              <div className="text-[14px] font-medium text-[#111827] mt-0.5">
-                {evt.host} ({evt.level}) &bull; {evt.dateRange}
+      {filtered.length > 0 ? (
+        filtered.map((evt) => (
+          <m.div
+            key={evt.id}
+            {...CARD_LIFT_MOTION}
+            className={`group p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${CLUBHOUSE_CARD_BASE}`}
+          >
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-12 h-12 rounded-xl border border-[#E5E0D8] ring-2 ring-white bg-white shadow-sm flex items-center justify-center shrink-0">
+                <TeamCrest crest={evt.crest} size={42} />
               </div>
-              <div className="text-[13px] text-gray-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5" /> {evt.location}
-                </span>
-                <span>&bull; {evt.sport}</span>
-                <span>&bull; Registration: {evt.price}</span>
+              <div className="min-w-0">
+                <Link
+                  to="/join"
+                  className="text-lg font-bold text-[#111827] group-hover:text-[#0284C7] hover:underline transition-colors block"
+                >
+                  {evt.title}
+                </Link>
+                <p className="text-sm text-[#4B5563] mt-0.5">
+                  {evt.host} &bull; {evt.dateRange}
+                </p>
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <span className="bg-[#0284C7]/10 text-[#0284C7] px-2.5 py-1 rounded-md text-xs font-medium">
+                    {evt.level}
+                  </span>
+                  <span className="bg-[#F3EFEA] text-[#B45309] px-2.5 py-1 rounded-md text-xs font-medium">
+                    {evt.sport}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs text-[#4B5563]">
+                    <MapPin className="w-3.5 h-3.5 text-[#0284C7]" /> {evt.location} &bull; {evt.price}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-          <Link
-            to="/join"
-            className="inline-block self-start sm:self-center shrink-0 px-4 py-2 rounded-md border border-[#0369A1] text-[#0369A1] text-[13px] font-semibold hover:bg-[#E0F2FE]/40"
-          >
-            Register
-          </Link>
-        </div>
-      ))}
+            <Link
+              to="/join"
+              className="inline-block self-start sm:self-center shrink-0 px-4 py-2 rounded-lg border border-[#0284C7] text-[#0284C7] text-sm font-semibold hover:bg-[#0284C7] hover:text-white hover:scale-[1.02] active:scale-[0.97] transition-all duration-150"
+            >
+              Register
+            </Link>
+          </m.div>
+        ))
+      ) : (
+        <ClubhouseEmptyState message="No camps or events match those filters." onReset={resetAll} />
+      )}
     </DirectoryShell>
   );
 };

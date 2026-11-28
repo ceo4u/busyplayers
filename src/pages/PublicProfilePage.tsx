@@ -92,13 +92,13 @@ export const PublicProfilePage: React.FC = () => {
   }, [username]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F3F5F7]">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
       <Navbar />
       <main className="flex-1 max-w-[820px] w-full mx-auto px-4 sm:px-6 py-10">
 
         {/* Skeleton */}
         {loading && (
-          <div className="bg-white rounded-2xl border border-gray-200 h-[260px] skeleton-shimmer" />
+          <div className="bg-white rounded-2xl border border-[#E5E0D8] h-[260px] skeleton-shimmer" />
         )}
 
         {/* Not found */}
@@ -107,15 +107,15 @@ export const PublicProfilePage: React.FC = () => {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28, ease: ease.entrance }}
-            className="bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-3"
+            className="bg-white rounded-2xl border-dashed border-2 border-[#E5E0D8] p-8 text-center space-y-3"
           >
             <h1 className="text-[22px] font-bold text-[#111827]">Profile not found</h1>
-            <p className="text-[14px] text-gray-500">
+            <p className="text-sm text-[#4B5563]">
               No Busy Players profile matches @{username}.
             </p>
             <Link
               to="/app/athletes"
-              className="inline-block px-5 py-2.5 rounded-lg bg-[#0284C7] text-white font-semibold text-[14px] transition-transform duration-[90ms] active:scale-[0.97]"
+              className="inline-block px-5 py-2.5 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold text-[14px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150"
             >
               Explore Directory
             </Link>
@@ -128,7 +128,7 @@ export const PublicProfilePage: React.FC = () => {
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.32, ease: ease.entrance }}
-            className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden"
+            className="bg-white rounded-2xl border border-[#E5E0D8] shadow-[0_2px_10px_rgba(0,0,0,0.03)] overflow-hidden"
           >
             {/* Dark header */}
             <div className="bg-[#0B0F17] text-white px-6 sm:px-8 py-7">

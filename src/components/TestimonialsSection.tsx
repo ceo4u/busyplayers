@@ -19,13 +19,13 @@ export const TestimonialsSection: React.FC = () => {
   );
 
   return (
-    <section className="bg-white py-14 sm:py-20 px-3 sm:px-6">
+    <section className="bg-[#FAF8F5] border-t border-[#E5E0D8] py-14 sm:py-20 px-3 sm:px-6">
       <div className="max-w-[1060px] mx-auto flex items-center justify-center gap-2 sm:gap-4">
         <button
           type="button"
           onClick={handlePrev}
           aria-label="Previous testimonials"
-          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-[#111827] hover:bg-gray-100 transition-colors shrink-0"
+          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-[#E5E0D8] bg-white flex items-center justify-center text-[#111827] hover:border-[#0284C7] hover:text-[#0284C7] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 shrink-0 shadow-sm"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -35,7 +35,7 @@ export const TestimonialsSection: React.FC = () => {
           {visibleCards.map((item, idx) => (
             <article
               key={`${item.id}-${idx}`}
-              className={`bg-black text-white rounded-2xl p-6 min-h-[300px] sm:min-h-[320px] flex flex-col justify-between ${
+              className={`bg-[#0B0F17] text-white rounded-2xl border border-[#1F2937] shadow-[0_4px_16px_rgba(0,0,0,0.08)] p-6 min-h-[300px] sm:min-h-[320px] flex flex-col justify-between ${
                 idx === 1 ? 'hidden md:flex' : idx === 2 ? 'hidden lg:flex' : 'flex'
               }`}
             >
@@ -53,7 +53,7 @@ export const TestimonialsSection: React.FC = () => {
                   <img
                     src={item.avatar}
                     alt={item.author}
-                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-neutral-700"
+                    className="w-10 h-10 rounded-full object-cover shrink-0 ring-2 ring-white/90"
                   />
                 )}
                 <div className="min-w-0">
@@ -75,7 +75,7 @@ export const TestimonialsSection: React.FC = () => {
           type="button"
           onClick={handleNext}
           aria-label="Next testimonials"
-          className="w-9 h-9 rounded-full flex items-center justify-center text-[#111827] hover:bg-gray-100 transition-colors shrink-0"
+          className="w-9 h-9 rounded-full border border-[#E5E0D8] bg-white flex items-center justify-center text-[#111827] hover:border-[#0284C7] hover:text-[#0284C7] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 shrink-0 shadow-sm"
         >
           <ChevronRight className="w-5 h-5" />
         </button>

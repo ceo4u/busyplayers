@@ -106,10 +106,10 @@ export const OnboardingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F3F5F7]">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
       <Navbar />
       <main className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-[520px] bg-white rounded-2xl border border-gray-200 shadow-[0_12px_36px_rgba(0,0,0,0.06)] p-6 sm:p-9">
+        <div className="w-full max-w-[520px] bg-white rounded-2xl border border-[#E5E0D8] shadow-[0_12px_36px_rgba(0,0,0,0.06)] p-6 sm:p-9">
           <div className="mb-6">
             <span className="inline-block rounded-full bg-[#E0F2FE] text-[#0284C7] text-[12px] font-semibold px-3 py-1 mb-2">
               Step 2 of 2 &bull; Complete Your Profile
@@ -276,7 +276,7 @@ export const OnboardingPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting || !user}
-              className="w-full py-3 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-60 text-white font-semibold text-[15px] transition-[transform,colors] duration-[90ms] active:scale-[0.97] flex items-center justify-center gap-2 mt-2"
+              className="w-full py-3 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] disabled:opacity-60 text-white font-semibold text-[15px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150 flex items-center justify-center gap-2 mt-2"
             >
               {submitting ? (
                 <>

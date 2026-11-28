@@ -194,10 +194,10 @@ export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | '
   };
 
   return (
-    <section className="w-full pt-7 sm:pt-10 border-b border-gray-200 bg-gradient-to-b from-white to-[rgba(232,235,239,0.175)]">
+    <section className="w-full pt-7 sm:pt-10 border-b border-[#E5E0D8] bg-gradient-to-b from-white to-[#FAF8F5]">
       <div className="w-full px-4 sm:px-6 pb-5 max-w-[800px] mx-auto flex flex-col items-center gap-5 sm:gap-6">
         {/* Dynamic Headline */}
-        <h1 className="m-0 min-h-[36px] sm:min-h-[46px] lg:min-h-[56px] text-[34px] sm:text-[44px] lg:text-[56px] font-medium tracking-[-0.025em] leading-[1.04] lg:leading-[1] text-[#1f2937] text-center flex flex-wrap items-center justify-center gap-x-[0.26em]">
+        <h1 className="m-0 min-h-[36px] sm:min-h-[46px] lg:min-h-[56px] text-[34px] sm:text-[44px] lg:text-[56px] font-medium tracking-[-0.025em] leading-[1.04] lg:leading-[1] text-[#111827] text-center flex flex-wrap items-center justify-center gap-x-[0.26em]">
           {current.headlineLines.map((line, idx) => (
             <m.span
               key={idx}
@@ -220,7 +220,7 @@ export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | '
           <div
             role="tablist"
             aria-label="Search category"
-            className="w-[94%] sm:w-3/4 rounded-2xl border border-gray-200/90 bg-[rgba(232,235,239,0.25)] p-1 grid grid-cols-3 gap-1 sm:gap-3"
+            className="w-[94%] sm:w-3/4 rounded-2xl border border-[#E5E0D8] bg-[#F3EFEA]/70 p-1 grid grid-cols-3 gap-1 sm:gap-3"
           >
             {(Object.keys(TAB_CONFIG) as SearchTab[]).map((tabKey) => {
               const tab = TAB_CONFIG[tabKey];
@@ -261,7 +261,7 @@ export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | '
           {/* Tablet & Desktop Search Pill */}
           <form
             onSubmit={handleSearch}
-            className="w-full hidden md:flex items-center bg-white rounded-full border border-gray-200 shadow-[0_10px_30px_rgba(0,0,0,0.06)] hover:shadow-[0_14px_36px_rgba(0,0,0,0.10)] hover:-translate-y-[2px] transition-[transform,box-shadow] duration-[180ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 pr-3"
+            className="w-full hidden md:flex items-center bg-white rounded-full border border-[#E5E0D8] shadow-[0_10px_30px_rgba(0,0,0,0.06)] hover:border-[#0284C7]/60 hover:shadow-[0_14px_36px_rgba(0,0,0,0.10)] hover:-translate-y-[2px] transition-[transform,box-shadow,border-color] duration-[180ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 pr-3"
           >
             <ComboboxSegment
               label="Sport"
@@ -312,7 +312,7 @@ export const HeroSearch: React.FC<{ onTabChange?: (tab: 'athletes' | 'teams' | '
             <button
               type="submit"
               aria-label={`Search ${current.label.toLowerCase()}`}
-              className="w-[52px] h-[52px] shrink-0 rounded-full bg-black hover:bg-neutral-800 text-white flex items-center justify-center transition-[transform,background-color] duration-[90ms] ease-[cubic-bezier(0.4,0,0.2,1)] active:scale-[0.97] motion-reduce:active:scale-100 ml-2"
+              className="w-[52px] h-[52px] shrink-0 rounded-full bg-[#0B0F17] hover:bg-[#0284C7] text-white flex items-center justify-center transition-all duration-150 hover:scale-[1.02] active:scale-[0.97] motion-reduce:active:scale-100 ml-2"
             >
               <Search className="w-5 h-5" />
             </button>

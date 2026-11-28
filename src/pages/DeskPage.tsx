@@ -20,7 +20,7 @@ import { CountUp } from '../components/motion/CountUp';
 import { Reveal } from '../components/motion/Reveal';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { ease, durations, staggerContainer, staggerItem } from '../lib/motion';
+import { ease, staggerContainer, staggerItem } from '../lib/motion';
 
 /* ─── Stat tile ─────────────────────────────────────────────── */
 interface StatTileProps {
@@ -34,8 +34,9 @@ interface StatTileProps {
 const StatTile: React.FC<StatTileProps> = ({ icon, label, value, suffix = '', color }) => (
   <m.div
     variants={staggerItem}
-    className="bg-white rounded-xl border border-gray-200 p-5 flex items-center gap-4 hover:border-[#0284C7]/40 hover:shadow-md transition-all duration-[220ms]"
-    whileHover={{ y: -2, transition: { duration: durations.pillHover, ease: ease.hover } }}
+    className="bg-white rounded-xl border border-[#E5E0D8] shadow-[0_2px_10px_rgba(0,0,0,0.03)] p-5 flex items-center gap-4 hover:border-[#0284C7] hover:shadow-[0_12px_24px_rgba(0,0,0,0.08)] transition-[border-color,box-shadow] duration-200"
+    whileHover={{ y: -4 }}
+    transition={{ duration: 0.2, ease: 'easeOut' }}
   >
     <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center shrink-0`}>
       {icon}
@@ -59,25 +60,29 @@ interface ActionCardProps {
 }
 
 const ActionCard: React.FC<ActionCardProps> = ({ to, title, desc, icon, accent }) => (
-  <m.div variants={staggerItem}>
+  <m.div
+    variants={staggerItem}
+    whileHover={{ y: -4 }}
+    transition={{ duration: 0.2, ease: 'easeOut' }}
+  >
     <Link
       to={to}
-      className={`block rounded-xl border p-5 hover:shadow-md transition-all duration-[220ms] group ${
+      className={`block rounded-xl border p-5 transition-[border-color,box-shadow] duration-200 group ${
         accent
-          ? 'bg-[#0284C7] border-[#0369A1] text-white'
-          : 'bg-white border-gray-200 hover:border-[#0284C7]/40'
+          ? 'bg-[#0284C7] border-[#0369A1] text-white shadow-[0_4px_14px_rgba(2,132,199,0.2)] hover:shadow-[0_12px_24px_rgba(2,132,199,0.28)]'
+          : 'bg-white border-[#E5E0D8] shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:border-[#0284C7] hover:shadow-[0_12px_24px_rgba(0,0,0,0.08)]'
       }`}
     >
       <div className="flex items-center justify-between">
         <div>
-          <div className={`text-[15px] font-semibold ${accent ? 'text-white' : 'text-[#111827]'}`}>
+          <div className={`text-[15px] font-bold ${accent ? 'text-white' : 'text-[#111827] group-hover:text-[#0284C7] transition-colors'}`}>
             {title}
           </div>
-          <div className={`text-[13px] mt-0.5 ${accent ? 'text-white/80' : 'text-gray-500'}`}>
+          <div className={`text-sm mt-0.5 ${accent ? 'text-white/85' : 'text-[#4B5563]'}`}>
             {desc}
           </div>
         </div>
-        <div className={`shrink-0 ml-3 transition-transform duration-[220ms] group-hover:translate-x-0.5 ${accent ? 'text-white' : 'text-[#0284C7]'}`}>
+        <div className={`shrink-0 ml-3 transition-transform duration-150 group-hover:translate-x-1 ${accent ? 'text-white' : 'text-[#0284C7]'}`}>
           {icon}
         </div>
       </div>
@@ -159,17 +164,17 @@ export const DeskPage: React.FC = () => {
   const { user, loading } = useAuth();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F3F5F7]">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
       <Navbar />
       <main className="flex-1 max-w-[1060px] w-full mx-auto px-4 sm:px-6 py-10">
 
         {/* ── Loading skeleton ── */}
         {loading && (
           <div className="space-y-5">
-            <div className="bg-white rounded-2xl border border-gray-200 h-[180px] skeleton-shimmer" />
+            <div className="bg-white rounded-2xl border border-[#E5E0D8] h-[180px] skeleton-shimmer" />
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="bg-white rounded-xl border border-gray-200 h-20 skeleton-shimmer" />
+                <div key={i} className="bg-white rounded-xl border border-[#E5E0D8] h-20 skeleton-shimmer" />
               ))}
             </div>
           </div>
@@ -181,22 +186,22 @@ export const DeskPage: React.FC = () => {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: ease.entrance }}
-            className="bg-white rounded-2xl border border-gray-200 p-8 text-center space-y-4"
+            className="bg-white rounded-2xl border border-[#E5E0D8] shadow-[0_2px_10px_rgba(0,0,0,0.03)] p-8 text-center space-y-4"
           >
             <h1 className="text-[22px] font-bold text-[#111827]">Sign in to view your Desk</h1>
-            <p className="text-[14px] text-gray-500">
+            <p className="text-sm text-[#4B5563]">
               Manage your registered profile, board credits, and directory presence.
             </p>
             <div className="flex justify-center gap-3">
               <Link
                 to="/register"
-                className="px-5 py-2.5 rounded-lg bg-[#0284C7] text-white font-semibold text-[14px] transition-transform duration-[90ms] active:scale-[0.97]"
+                className="px-5 py-2.5 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold text-[14px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150"
               >
                 Create Account
               </Link>
               <Link
                 to="/signin"
-                className="px-5 py-2.5 rounded-lg border border-gray-300 text-[#111827] font-semibold text-[14px] transition-transform duration-[90ms] active:scale-[0.97]"
+                className="px-5 py-2.5 rounded-lg border border-[#E5E0D8] hover:border-[#0284C7] text-[#111827] font-semibold text-[14px] hover:scale-[1.02] active:scale-[0.97] transition-all duration-150"
               >
                 Log In
               </Link>
@@ -213,7 +218,7 @@ export const DeskPage: React.FC = () => {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: ease.entrance }}
-              className="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6"
+              className="bg-white rounded-2xl border border-[#E5E0D8] shadow-[0_2px_10px_rgba(0,0,0,0.03)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6"
             >
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full bg-[#15803D]/10 text-[#15803D] text-[12px] font-semibold px-3 py-1 mb-3">
