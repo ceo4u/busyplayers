@@ -25,6 +25,7 @@ import {
   insertRegisteredUser,
   updateUserCreditBalance,
 } from './db/queries/authQueries';
+import { sendWelcomeEmail } from './utils/mailer';
 
 export const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -160,6 +161,11 @@ app.post('/api/auth/signup', async (req: Request, res: Response) => {
 
     const token = signSessionToken(userRow, true);
     setSessionCookie(res, token, true);
+
+    // Fire-and-forget: welcome email must NOT block the 201 response.
+    sendWelcomeEmail(cleanEmail, cleanName, userRow.username ?? '').catch((err) => {
+      console.error('[mailer] Failed to send welcome email to', cleanEmail, '—', err?.message ?? err);
+    });
 
     res.status(201).json({ token, user: serializeUser(userRow) });
   } catch (err) {

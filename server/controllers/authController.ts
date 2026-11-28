@@ -17,6 +17,7 @@ import {
   usernameExists,
   Queryable,
 } from '../db/queries/authQueries';
+import { sendWelcomeEmail } from '../utils/mailer';
 
 export interface AuthenticatedRequest extends Request {
   authUserId?: number;
@@ -207,6 +208,13 @@ export async function registerUser(req: Request, res: Response): Promise<void> {
 
     const token = signSessionToken(creditedUser, true);
     setSessionCookie(res, token, true);
+
+    // Fire-and-forget: welcome email must NOT block the 201 response.
+    // If Resend fails (bad key, domain not verified, etc.) the user is
+    // still registered successfully — we just log the error.
+    sendWelcomeEmail(email, fullName, creditedUser.username ?? username).catch((err) => {
+      console.error('[mailer] Failed to send welcome email to', email, '—', err?.message ?? err);
+    });
 
     res.status(201).json({
       token,
