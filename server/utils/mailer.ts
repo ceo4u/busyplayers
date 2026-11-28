@@ -8,21 +8,29 @@
 
 import { Resend } from 'resend';
 
-const RESEND_API_KEY = process.env.RESEND_API_KEY ?? '';
 const FROM_ADDRESS = 'Busy Players <noreply@busyplayers.com>';
 const BASE_URL = 'https://busyplayers.com';
 
-// Lazy singleton — only constructed on first use so tests that never
-// send email don't require a real API key.
+// Lazy singleton — reads env dynamically so tests and late dotenv loading work cleanly.
 let _resend: Resend | null = null;
 function getResend(): Resend {
   if (!_resend) {
-    if (!RESEND_API_KEY) {
+    const apiKey = process.env.RESEND_API_KEY ?? '';
+    if (!apiKey) {
       throw new Error('RESEND_API_KEY environment variable is not set.');
     }
-    _resend = new Resend(RESEND_API_KEY);
+    _resend = new Resend(apiKey);
   }
   return _resend;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /* ─── Welcome Email ─────────────────────────────────────────────── */
@@ -32,18 +40,36 @@ export async function sendWelcomeEmail(
   fullName: string,
   username: string
 ): Promise<void> {
-  const firstName = fullName.split(' ')[0] ?? fullName;
-  const profileUrl = `${BASE_URL}/u/${username}`;
+  // Never bounce synthetic RFC 2606 .test addresses against the live verified domain.
+  if (toEmail.toLowerCase().endsWith('.test')) {
+    return;
+  }
+
+  const rawFirstName = fullName.trim().split(/\s+/)[0] || fullName.trim();
+  const safeUsername = encodeURIComponent(username);
+  const profileUrl = `${BASE_URL}/u/${safeUsername}`;
   const deskUrl = `${BASE_URL}/desk`;
 
-  const html = buildWelcomeHtml({ firstName, fullName, username, profileUrl, deskUrl });
+  const html = buildWelcomeHtml({
+    firstName: escapeHtml(rawFirstName),
+    fullName: escapeHtml(fullName.trim()),
+    username: escapeHtml(username),
+    profileUrl: escapeHtml(profileUrl),
+    deskUrl,
+  });
 
-  await getResend().emails.send({
+  const { data, error } = await getResend().emails.send({
     from: FROM_ADDRESS,
     to: toEmail,
-    subject: `Welcome to the Clubhouse, ${firstName}! 🏆`,
+    subject: `Welcome to the Clubhouse, ${rawFirstName}! 🏆`,
     html,
   });
+
+  if (error) {
+    throw new Error(`Resend API error (${error.name}): ${error.message}`);
+  }
+
+  console.log(`[mailer] Welcome email queued for ${toEmail} (id: ${data?.id ?? 'unknown'})`);
 }
 
 /* ─── HTML Template ─────────────────────────────────────────────── */
