@@ -133,6 +133,7 @@ app.post('/api/auth/signup', async (req: Request, res: Response) => {
           sport: cleanSport,
           gradYear: gradYear ? String(gradYear) : null,
           programLevel: String(programLevel || 'High School'),
+          isVerified: true,
         },
         client
       );
@@ -192,6 +193,12 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     }
 
     const userRow = found.rows[0];
+    if (userRow.is_verified === false) {
+      res.status(403).json({
+        error: 'Please verify your email with the 6-digit OTP sent to your inbox before logging in.',
+      });
+      return;
+    }
     const isMatch = await bcrypt.compare(rawPassword, userRow.password_hash);
     if (!isMatch) {
       res.status(401).json({ error: 'Invalid email or password.' });

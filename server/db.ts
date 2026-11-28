@@ -38,6 +38,9 @@ export async function initDatabase(): Promise<void> {
       city VARCHAR(120),
       country VARCHAR(120),
       credit_balance INTEGER NOT NULL DEFAULT 0,
+      is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+      otp_code VARCHAR(6),
+      otp_expires_at TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       last_login_at TIMESTAMPTZ
     );
@@ -52,9 +55,25 @@ export async function initDatabase(): Promise<void> {
     ALTER TABLE users ADD COLUMN IF NOT EXISTS city VARCHAR(120);
     ALTER TABLE users ADD COLUMN IF NOT EXISTS country VARCHAR(120);
     ALTER TABLE users ADD COLUMN IF NOT EXISTS credit_balance INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS otp_code VARCHAR(6);
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS otp_expires_at TIMESTAMPTZ;
     ALTER TABLE users ALTER COLUMN role SET DEFAULT 'pending';
     ALTER TABLE users ALTER COLUMN role DROP NOT NULL;
     ALTER TABLE users ALTER COLUMN sport DROP NOT NULL;
+  `);
+
+  // Add is_verified on first upgrade and mark pre-existing active accounts verified
+  await pool.query(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'is_verified'
+      ) THEN
+        ALTER TABLE users ADD COLUMN is_verified BOOLEAN NOT NULL DEFAULT FALSE;
+        UPDATE users SET is_verified = TRUE WHERE credit_balance > 0 OR last_login_at IS NOT NULL;
+      END IF;
+    END $$;
   `);
 
   await pool.query(`

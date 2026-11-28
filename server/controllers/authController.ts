@@ -6,24 +6,30 @@ import { COOKIE_NAME, JWT_SECRET, VALID_ROLES } from '../config';
 import { pool } from '../db';
 import {
   DbUserRow,
+  findUserByEmail,
   findUserById,
   findUserByUsername,
-  findUserIdByEmail,
   insertCreditLedgerEntry,
   insertRegisteredUser,
   listRegisteredProfiles,
+  updateUnverifiedUserRegistration,
   updateUserCreditBalance,
   updateUserOnboarding,
   usernameExists,
+  verifyUserOtpAtomic,
   Queryable,
 } from '../db/queries/authQueries';
-import { sendWelcomeEmail } from '../utils/mailer';
+import { sendOtpEmail, sendWelcomeEmail } from '../utils/mailer';
 
 export interface AuthenticatedRequest extends Request {
   authUserId?: number;
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const STRONG_PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+const OTP_CODE_REGEX = /^\d{6}$/;
+const OTP_EXPIRY_MINUTES = 10;
 const SIGNUP_BONUS_CREDITS = 250;
 
 export function serializeUser(row: DbUserRow) {
@@ -155,8 +161,69 @@ export async function registerUser(req: Request, res: Response): Promise<void> {
   }
 
   const password = String(rawPassword || '');
-  if (password.length < 8) {
-    res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  if (!STRONG_PASSWORD_REGEX.test(password)) {
+    res.status(400).json({
+      error:
+        'Password must be at least 8 characters and include 1 uppercase, 1 lowercase, 1 number, and 1 special character (@$!%*?&).',
+    });
+    return;
+  }
+
+  try {
+    const existing = await findUserByEmail(email);
+    if (existing && existing.is_verified) {
+      res.status(409).json({ error: 'An account with this email already exists.' });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const otpCode = crypto.randomInt(100000, 1000000).toString();
+
+    if (existing && !existing.is_verified) {
+      const username = existing.username || (await generateUniqueUsername(fullName));
+      await updateUnverifiedUserRegistration({
+        userId: existing.id,
+        fullName,
+        username,
+        passwordHash,
+        otpCode,
+        otpExpiresMinutes: OTP_EXPIRY_MINUTES,
+      });
+    } else {
+      const username = await generateUniqueUsername(fullName);
+      await insertRegisteredUser({
+        fullName,
+        username,
+        email,
+        passwordHash,
+        role: 'pending',
+        isVerified: false,
+        otpCode,
+        otpExpiresMinutes: OTP_EXPIRY_MINUTES,
+      });
+    }
+
+    await sendOtpEmail(email, fullName, otpCode);
+
+    res.status(200).json({ message: 'OTP sent to email. Please verify.' });
+  } catch (err) {
+    const pgErr = err as { code?: string };
+    if (pgErr?.code === '23505') {
+      res.status(409).json({ error: 'An account with this email already exists.' });
+      return;
+    }
+
+    console.error('Register error:', err);
+    res.status(500).json({ error: 'Registration failed due to a server error.' });
+  }
+}
+
+export async function verifyOtp(req: Request, res: Response): Promise<void> {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const otp = String(req.body?.otp || '').trim();
+
+  if (!EMAIL_REGEX.test(email) || !OTP_CODE_REGEX.test(otp)) {
+    res.status(400).json({ error: 'Valid email and 6-digit OTP code are required.' });
     return;
   }
 
@@ -164,41 +231,50 @@ export async function registerUser(req: Request, res: Response): Promise<void> {
   let inTransaction = false;
 
   try {
-    const existing = await findUserIdByEmail(email, client);
-    if (existing) {
-      res.status(409).json({ error: 'An account with this email already exists.' });
+    const existing = await findUserByEmail(email, client);
+    if (!existing) {
+      res.status(400).json({ error: 'Invalid email or verification code.' });
       return;
     }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-    const username = await generateUniqueUsername(fullName, client);
+    if (existing.is_verified) {
+      res.status(400).json({ error: 'This email is already verified. Please log in.' });
+      return;
+    }
+    if (existing.otp_code !== otp) {
+      res.status(400).json({ error: 'Invalid verification code.' });
+      return;
+    }
+    if (!existing.otp_expires_at || new Date(existing.otp_expires_at).getTime() <= Date.now()) {
+      res.status(400).json({ error: 'Verification code has expired. Please request a new OTP.' });
+      return;
+    }
 
     await client.query('BEGIN');
     inTransaction = true;
 
-    const createdUser = await insertRegisteredUser(
-      {
-        fullName,
-        username,
-        email,
-        passwordHash,
-        role: 'pending',
-      },
+    const verifiedUser = await verifyUserOtpAtomic(
+      { userId: existing.id, otpCode: otp },
       client
     );
+    if (!verifiedUser) {
+      await client.query('ROLLBACK');
+      inTransaction = false;
+      res.status(400).json({ error: 'Invalid or expired verification code.' });
+      return;
+    }
 
     await insertCreditLedgerEntry(
       {
-        userId: createdUser.id,
+        userId: verifiedUser.id,
         delta: SIGNUP_BONUS_CREDITS,
         reason: 'signup_bonus',
-        referenceId: `signup_${createdUser.id}`,
+        referenceId: `signup_${verifiedUser.id}`,
       },
       client
     );
 
     const creditedUser = await updateUserCreditBalance(
-      createdUser.id,
+      verifiedUser.id,
       SIGNUP_BONUS_CREDITS,
       client
     );
@@ -209,42 +285,35 @@ export async function registerUser(req: Request, res: Response): Promise<void> {
     const token = signSessionToken(creditedUser, true);
     setSessionCookie(res, token, true);
 
-    // Fire-and-forget: welcome email must NOT block the 201 response.
-    // If Resend fails (bad key, domain not verified, etc.) the user is
-    // still registered successfully — we just log the error.
-    sendWelcomeEmail(email, fullName, creditedUser.username ?? username).catch((err) => {
-      console.error('[mailer] Failed to send welcome email to', email, '—', err?.message ?? err);
+    // Fire-and-forget welcome email after successful OTP verification
+    sendWelcomeEmail(
+      creditedUser.email,
+      creditedUser.full_name,
+      creditedUser.username ?? ''
+    ).catch((err) => {
+      console.error(
+        '[mailer] Failed to send welcome email to',
+        creditedUser.email,
+        '—',
+        err?.message ?? err
+      );
     });
 
-    res.status(201).json({
+    res.status(200).json({
       token,
-      user: {
-        id: creditedUser.id,
-        name: creditedUser.full_name,
-        fullName: creditedUser.full_name,
-        email: creditedUser.email,
-        username: creditedUser.username,
-        role: creditedUser.role,
-        creditBalance: creditedUser.credit_balance,
-      },
+      user: serializeUser(creditedUser),
     });
   } catch (err) {
     if (inTransaction) {
       try {
         await client.query('ROLLBACK');
       } catch (rollbackErr) {
-        console.error('Register rollback failed:', rollbackErr);
+        console.error('Verify OTP rollback failed:', rollbackErr);
       }
     }
 
-    const pgErr = err as { code?: string };
-    if (pgErr?.code === '23505') {
-      res.status(409).json({ error: 'An account with this email already exists.' });
-      return;
-    }
-
-    console.error('Register error:', err);
-    res.status(500).json({ error: 'Registration failed due to a server error.' });
+    console.error('Verify OTP error:', err);
+    res.status(500).json({ error: 'Could not verify OTP due to a server error.' });
   } finally {
     client.release();
   }

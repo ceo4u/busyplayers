@@ -21,6 +21,9 @@ export interface DbUserRow {
   city: string | null;
   country: string | null;
   credit_balance: number;
+  is_verified: boolean;
+  otp_code: string | null;
+  otp_expires_at: Date | null;
   created_at: Date;
   last_login_at: Date | null;
 }
@@ -92,14 +95,24 @@ export async function insertRegisteredUser(
     sport?: string | null;
     gradYear?: string | null;
     programLevel?: string | null;
+    isVerified?: boolean;
+    otpCode?: string | null;
+    otpExpiresMinutes?: number | null;
   },
   db: Queryable = pool
 ): Promise<DbUserRow> {
+  const isVerified = params.isVerified ?? false;
   const res = await db.query<DbUserRow>(
     `INSERT INTO users (
-       role, full_name, username, email, password_hash, sport, grad_year, program_level, credit_balance, last_login_at
+       role, full_name, username, email, password_hash, sport, grad_year, program_level,
+       credit_balance, is_verified, otp_code, otp_expires_at, last_login_at
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0, NOW())
+     VALUES (
+       $1, $2, $3, $4, $5, $6, $7, $8,
+       0, $9, $10,
+       CASE WHEN $11::integer IS NOT NULL THEN NOW() + ($11::integer * INTERVAL '1 minute') ELSE NULL END,
+       CASE WHEN $9::boolean THEN NOW() ELSE NULL END
+     )
      RETURNING *`,
     [
       params.role ?? 'pending',
@@ -110,9 +123,67 @@ export async function insertRegisteredUser(
       params.sport ?? null,
       params.gradYear ?? null,
       params.programLevel ?? null,
+      isVerified,
+      params.otpCode ?? null,
+      params.otpExpiresMinutes ?? null,
     ]
   );
   return res.rows[0];
+}
+
+export async function updateUnverifiedUserRegistration(
+  params: {
+    userId: number;
+    fullName: string;
+    username: string;
+    passwordHash: string;
+    otpCode: string;
+    otpExpiresMinutes?: number;
+  },
+  db: Queryable = pool
+): Promise<DbUserRow | null> {
+  const res = await db.query<DbUserRow>(
+    `UPDATE users
+     SET full_name = $2,
+         username = $3,
+         password_hash = $4,
+         otp_code = $5,
+         otp_expires_at = NOW() + ($6::integer * INTERVAL '1 minute')
+     WHERE id = $1 AND is_verified = FALSE
+     RETURNING *`,
+    [
+      params.userId,
+      params.fullName,
+      params.username,
+      params.passwordHash,
+      params.otpCode,
+      params.otpExpiresMinutes ?? 10,
+    ]
+  );
+  return res.rows[0] ?? null;
+}
+
+export async function verifyUserOtpAtomic(
+  params: {
+    userId: number;
+    otpCode: string;
+  },
+  db: Queryable = pool
+): Promise<DbUserRow | null> {
+  const res = await db.query<DbUserRow>(
+    `UPDATE users
+     SET is_verified = TRUE,
+         otp_code = NULL,
+         otp_expires_at = NULL,
+         last_login_at = NOW()
+     WHERE id = $1
+       AND is_verified = FALSE
+       AND otp_code = $2
+       AND otp_expires_at > NOW()
+     RETURNING *`,
+    [params.userId, params.otpCode]
+  );
+  return res.rows[0] ?? null;
 }
 
 export async function insertCreditLedgerEntry(
