@@ -1,0 +1,326 @@
+import 'dotenv/config';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import express, { Request, Response } from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import { initDatabase, pool } from './db';
+
+const app = express();
+const PORT = Number(process.env.PORT) || 4000;
+const JWT_SECRET = process.env.JWT_SECRET || 'busyplayers_dev_jwt_secret_change_in_prod';
+const COOKIE_NAME = 'bp_session';
+const VALID_ROLES = new Set(['athlete', 'coach', 'academy']);
+
+app.use(cors({ origin: true, credentials: true }));
+app.use(express.json());
+app.use(cookieParser());
+
+interface DbUserRow {
+  id: number;
+  role: 'athlete' | 'coach' | 'academy';
+  full_name: string;
+  email: string;
+  password_hash: string;
+  sport: string;
+  grad_year: string | null;
+  program_level: string | null;
+  created_at: Date;
+  last_login_at: Date | null;
+}
+
+function serializeUser(row: DbUserRow) {
+  return {
+    id: row.id,
+    role: row.role,
+    fullName: row.full_name,
+    email: row.email,
+    sport: row.sport,
+    gradYear: row.grad_year,
+    programLevel: row.program_level,
+    createdAt: row.created_at,
+    lastLoginAt: row.last_login_at,
+  };
+}
+
+function signSessionToken(user: DbUserRow, rememberMe = true): string {
+  return jwt.sign(
+    { sub: user.id, email: user.email, role: user.role },
+    JWT_SECRET,
+    { expiresIn: rememberMe ? '30d' : '1d' }
+  );
+}
+
+function setSessionCookie(res: Response, token: string, rememberMe = true): void {
+  res.cookie(COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    ...(rememberMe ? { maxAge: 30 * 24 * 60 * 60 * 1000 } : {}),
+  });
+}
+
+app.get('/api/health', async (_req: Request, res: Response) => {
+  try {
+    const result = await pool.query('SELECT NOW() AS server_time');
+    res.json({
+      ok: true,
+      database: 'neon-postgresql',
+      serverTime: result.rows[0].server_time,
+    });
+  } catch (err) {
+    console.error('Database health check failed:', err);
+    res.status(500).json({ ok: false, error: 'Database connection failed' });
+  }
+});
+
+app.post('/api/auth/signup', async (req: Request, res: Response) => {
+  try {
+    const {
+      role,
+      fullName,
+      email,
+      password,
+      sport,
+      gradYear,
+      programLevel,
+    } = req.body ?? {};
+
+    if (!role || !VALID_ROLES.has(String(role))) {
+      res.status(400).json({ error: 'Please select a valid role (athlete, coach, or academy).' });
+      return;
+    }
+
+    const cleanName = String(fullName || '').trim();
+    if (cleanName.length < 2) {
+      res.status(400).json({ error: 'Please enter your full name.' });
+      return;
+    }
+
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+
+    const rawPassword = String(password || '');
+    if (rawPassword.length < 6) {
+      res.status(400).json({ error: 'Password must be at least 6 characters.' });
+      return;
+    }
+
+    const cleanSport = String(sport || 'Baseball').trim();
+
+    const existing = await pool.query('SELECT id FROM users WHERE email = $1', [cleanEmail]);
+    if (existing.rows.length > 0) {
+      res.status(409).json({ error: 'An account with this email already exists. Please log in.' });
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(rawPassword, 10);
+
+    const inserted = await pool.query<DbUserRow>(
+      `INSERT INTO users (role, full_name, email, password_hash, sport, grad_year, program_level, last_login_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+       RETURNING *`,
+      [
+        role,
+        cleanName,
+        cleanEmail,
+        passwordHash,
+        cleanSport,
+        gradYear ? String(gradYear) : null,
+        String(programLevel || 'High School'),
+      ]
+    );
+
+    const userRow = inserted.rows[0];
+    const token = signSessionToken(userRow, true);
+    setSessionCookie(res, token, true);
+
+    res.status(201).json({ user: serializeUser(userRow) });
+  } catch (err) {
+    console.error('Signup error:', err);
+    res.status(500).json({ error: 'Could not create account. Please try again.' });
+  }
+});
+
+app.post('/api/auth/login', async (req: Request, res: Response) => {
+  try {
+    const { email, password, rememberMe = true } = req.body ?? {};
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const rawPassword = String(password || '');
+
+    if (!cleanEmail || !rawPassword) {
+      res.status(400).json({ error: 'Email and password are required.' });
+      return;
+    }
+
+    const found = await pool.query<DbUserRow>('SELECT * FROM users WHERE email = $1', [cleanEmail]);
+    if (found.rows.length === 0) {
+      res.status(401).json({ error: 'Invalid email or password.' });
+      return;
+    }
+
+    const userRow = found.rows[0];
+    const isMatch = await bcrypt.compare(rawPassword, userRow.password_hash);
+    if (!isMatch) {
+      res.status(401).json({ error: 'Invalid email or password.' });
+      return;
+    }
+
+    const updated = await pool.query<DbUserRow>(
+      'UPDATE users SET last_login_at = NOW() WHERE id = $1 RETURNING *',
+      [userRow.id]
+    );
+
+    const freshRow = updated.rows[0];
+    const token = signSessionToken(freshRow, Boolean(rememberMe));
+    setSessionCookie(res, token, Boolean(rememberMe));
+
+    res.json({ user: serializeUser(freshRow) });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Login failed. Please try again.' });
+  }
+});
+
+app.get('/api/auth/me', async (req: Request, res: Response) => {
+  try {
+    const cookieToken = req.cookies?.[COOKIE_NAME];
+    const authHeader = req.headers.authorization;
+    const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    const token = cookieToken || bearerToken;
+
+    if (!token) {
+      res.status(401).json({ user: null });
+      return;
+    }
+
+    const decoded = jwt.verify(token, JWT_SECRET) as { sub?: number };
+    if (!decoded?.sub) {
+      res.status(401).json({ user: null });
+      return;
+    }
+
+    const found = await pool.query<DbUserRow>('SELECT * FROM users WHERE id = $1', [decoded.sub]);
+    if (found.rows.length === 0) {
+      res.clearCookie(COOKIE_NAME, { path: '/' });
+      res.status(401).json({ user: null });
+      return;
+    }
+
+    res.json({ user: serializeUser(found.rows[0]) });
+  } catch {
+    res.clearCookie(COOKIE_NAME, { path: '/' });
+    res.status(401).json({ user: null });
+  }
+});
+
+app.post('/api/auth/logout', (_req: Request, res: Response) => {
+  res.clearCookie(COOKIE_NAME, { path: '/' });
+  res.json({ ok: true });
+});
+
+app.post('/api/auth/forgot-password', async (req: Request, res: Response) => {
+  try {
+    const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+
+    const found = await pool.query<{ id: number }>('SELECT id FROM users WHERE email = $1', [cleanEmail]);
+    let devResetCode: string | undefined;
+
+    if (found.rows.length > 0) {
+      const code = crypto.randomInt(100000, 999999).toString();
+      await pool.query(
+        `INSERT INTO password_resets (user_id, token, expires_at)
+         VALUES ($1, $2, NOW() + INTERVAL '15 minutes')`,
+        [found.rows[0].id, code]
+      );
+      if (process.env.NODE_ENV !== 'production') {
+        devResetCode = code;
+      }
+    }
+
+    res.json({
+      ok: true,
+      message: 'If an account matches that email, a 6-digit reset code has been generated.',
+      ...(devResetCode ? { devResetCode } : {}),
+    });
+  } catch (err) {
+    console.error('Forgot password error:', err);
+    res.status(500).json({ error: 'Could not process password reset request.' });
+  }
+});
+
+app.post('/api/auth/reset-password', async (req: Request, res: Response) => {
+  try {
+    const cleanEmail = String(req.body?.email || '').trim().toLowerCase();
+    const code = String(req.body?.code || '').trim();
+    const newPassword = String(req.body?.newPassword || '');
+
+    if (!cleanEmail || !code || newPassword.length < 6) {
+      res.status(400).json({ error: 'Valid email, 6-digit code, and password (6+ chars) are required.' });
+      return;
+    }
+
+    const resetQuery = await pool.query<{ reset_id: number; user_id: number }>(
+      `SELECT pr.id AS reset_id, u.id AS user_id
+       FROM password_resets pr
+       JOIN users u ON u.id = pr.user_id
+       WHERE u.email = $1 AND pr.token = $2 AND pr.used = FALSE AND pr.expires_at > NOW()
+       ORDER BY pr.created_at DESC
+       LIMIT 1`,
+      [cleanEmail, code]
+    );
+
+    if (resetQuery.rows.length === 0) {
+      res.status(400).json({ error: 'Invalid or expired reset code.' });
+      return;
+    }
+
+    const { reset_id, user_id } = resetQuery.rows[0];
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+
+    await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, user_id]);
+    await pool.query('UPDATE password_resets SET used = TRUE WHERE id = $1', [reset_id]);
+
+    res.json({ ok: true, message: 'Password updated successfully. You can now log in.' });
+  } catch (err) {
+    console.error('Reset password error:', err);
+    res.status(500).json({ error: 'Could not reset password.' });
+  }
+});
+
+// Serve built frontend assets in production if dist/ exists
+const distDir = path.resolve(process.cwd(), 'dist');
+if (fs.existsSync(path.join(distDir, 'index.html'))) {
+  app.use(express.static(distDir));
+  app.use((req: Request, res: Response, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api')) {
+      next();
+      return;
+    }
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
+
+async function startServer() {
+  await initDatabase();
+  console.log('Connected to Neon PostgreSQL and verified auth tables.');
+  app.listen(PORT, '127.0.0.1', () => {
+    console.log(`Busy Players API server running on http://127.0.0.1:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

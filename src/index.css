@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    color: #1f2937;
+    background-color: #ffffff;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    color: #1f2937;
+    font-weight: 400;
+    overflow-x: clip;
+  }
+}
+
+/* Hide scrollbars cleanly for horizontal carousels matching FieldLevel desktop aesthetic */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Angled white cut under the #F6F6F6 top header band of Athlete / Team / Coach cards */
+.card-header-slant {
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 0 100%);
+}
