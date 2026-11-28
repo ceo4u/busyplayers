@@ -51,61 +51,63 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 h-20 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+      <header className="fixed top-0 left-0 right-0 z-40 w-full bg-white shadow-sm h-20">
         <nav
           ref={navRef}
           aria-label="Main"
-          className="max-w-[1440px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-2"
+          className="flex items-center w-full h-full relative md:max-w-[1440px] mx-auto"
         >
-          {/* Left: Brand Logo + Discover Dropdown */}
-          <div className="flex items-center gap-7 lg:gap-8 min-w-0">
-            <Link to="/" className="shrink-0 focus:outline-none" aria-label="Busy Players Home">
-              <BusyPlayersLogo variant="dark" className="h-[28px] sm:h-[32px] lg:h-[36px] w-auto" />
-            </Link>
+          {/* Left: Brand Logo */}
+          <div className="flex flex-none items-center h-full">
+            <span className="px-4 md:px-6 md:pl-8">
+              <Link to="/" className="inline-flex items-center focus:outline-none" aria-label="Busy Players Home">
+                <BusyPlayersLogo variant="dark" className="h-[26px] sm:h-[30px] lg:h-[32px] w-auto" />
+              </Link>
+            </span>
+          </div>
 
-            <div className="hidden lg:flex items-center">
-              {/* Discover Dropdown */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setDiscoverOpen((prev) => !prev)}
-                  aria-expanded={discoverOpen}
-                  className="inline-flex items-center gap-2 text-[14px] font-medium text-[#111827] hover:text-[#0369A1] transition-colors py-2"
+          {/* Center-Left: Discover Dropdown */}
+          <div className="hidden flex-1 my-0 lg:flex items-center">
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setDiscoverOpen((prev) => !prev)}
+                aria-expanded={discoverOpen}
+                className="py-4 px-6 flex items-center gap-3 text-[14px] font-medium text-[#1f2937] hover:text-[#0369A1] focus:outline-none transition-colors"
+              >
+                <span>Discover</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                    discoverOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {discoverOpen && (
+                <div
+                  role="dialog"
+                  aria-label="Discover menu"
+                  className="absolute left-0 top-full w-[210px] rounded-lg bg-white shadow-md border border-gray-100 py-2.5 z-50"
                 >
-                  <span>Discover</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-150 ${
-                      discoverOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                {discoverOpen && (
-                  <div
-                    role="dialog"
-                    aria-label="Discover menu"
-                    className="absolute left-0 top-full mt-2 w-[220px] rounded-xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.14)] border border-gray-100 py-2.5 z-50"
-                  >
-                    {DISCOVER_LINKS.map((item) => (
-                      <Link
-                        key={item.to}
-                        to={item.to}
-                        className="block px-5 py-2.5 text-[14px] font-medium text-[#111827] hover:bg-gray-50 hover:text-[#0369A1] transition-colors"
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
+                  {DISCOVER_LINKS.map((item) => (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className="block w-[210px] py-2.5 px-5 text-[14px] font-medium text-[#1f2937] hover:bg-gray-50 hover:text-[#0369A1] transition-colors"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
           {/* Right: Auth CTAs or Logged-in User + Mobile Menu Button */}
-          <div className="flex items-center gap-2.5 sm:gap-4 lg:gap-5 shrink-0">
+          <div className="flex flex-auto items-center justify-end gap-2 pr-3 sm:gap-4 sm:pr-4 lg:pr-6 lg:flex-none">
             {user ? (
               <>
-                <div className="hidden sm:flex items-center gap-2 text-[13.5px] font-medium text-[#111827] bg-[#F4F5F7] border border-gray-200 rounded-full px-3 py-1.5">
+                <div className="hidden sm:flex items-center gap-2 text-[13.5px] font-medium text-[#1f2937] bg-[#F4F5F7] border border-gray-200 rounded-full px-3 py-1.5">
                   <User className="w-3.5 h-3.5 text-[#0369A1]" />
                   <span className="max-w-[140px] truncate">{user.fullName}</span>
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-[#0369A1] bg-[#E0F2FE] px-2 py-0.5 rounded-full">
@@ -115,7 +117,7 @@ export const Navbar: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 text-[13px] sm:text-[14px] font-medium text-[#111827] border border-[#1F2937] rounded px-3 py-1.5 sm:px-3.5 sm:py-2 hover:bg-gray-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#1f2937] border border-[#1f2937] rounded py-2 px-3.5 sm:px-4 hover:bg-gray-50 transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>Log out</span>
@@ -125,13 +127,13 @@ export const Navbar: React.FC = () => {
               <>
                 <Link
                   to="/join"
-                  className="hidden sm:inline-block text-[14px] font-medium text-[#111827] hover:text-[#0369A1] transition-colors"
+                  className="hidden sm:inline-block py-2 px-4 rounded text-[14px] font-medium text-[#1f2937] hover:text-[#0369A1] transition-colors"
                 >
                   Sign up
                 </Link>
                 <Link
                   to="/signin"
-                  className="text-[13px] sm:text-[14px] font-medium text-[#111827] border border-[#1F2937] rounded px-3 py-1.5 sm:px-4 sm:py-2 hover:bg-gray-50 transition-colors"
+                  className="py-2 px-3.5 sm:px-4 rounded border border-[#1f2937] text-[14px] font-medium text-[#1f2937] hover:bg-gray-50 transition-colors"
                 >
                   Log in
                 </Link>
@@ -141,7 +143,7 @@ export const Navbar: React.FC = () => {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-1.5 text-[#111827] hover:bg-gray-100 rounded"
+              className="lg:hidden p-1.5 text-[#1f2937] hover:bg-gray-100 rounded"
             >
               <Menu className="w-6 h-6" />
             </button>
