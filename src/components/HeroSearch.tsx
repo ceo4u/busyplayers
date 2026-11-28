@@ -80,7 +80,7 @@ const ComboboxSegment: React.FC<ComboboxSegmentProps> = ({
     <div ref={containerRef} className="relative flex-1 min-w-0">
       <div
         onClick={() => setOpen(true)}
-        className="flex items-center justify-between gap-2 px-3 py-1 cursor-pointer"
+        className="flex items-center justify-between gap-2 pl-7 pr-5 py-3.5 cursor-pointer"
       >
         <div className="min-w-0 flex-1">
           <div className="text-[14px] font-medium text-[#1f2937] leading-tight">{label}</div>
@@ -100,7 +100,7 @@ const ComboboxSegment: React.FC<ComboboxSegmentProps> = ({
               setOpen(true);
               if (!e.target.value) onChange('');
             }}
-            className="w-full bg-transparent text-[14px] text-[#374151] placeholder:text-[#6B7280] focus:outline-none truncate mt-0.5"
+            className="w-full bg-transparent text-[14px] text-[#374151] placeholder:text-[#6B7280] focus:outline-none truncate mt-0.5 leading-snug"
           />
         </div>
         <ChevronDown className="w-4 h-4 text-[#6B7280] shrink-0" />
@@ -176,110 +176,111 @@ export const HeroSearch: React.FC = () => {
   };
 
   return (
-    <section className="border-b border-gray-200 bg-gradient-to-b from-white to-[#F3F5F8]/55 py-8 sm:py-11 lg:py-12 px-4">
-      <div className="max-w-[800px] mx-auto flex flex-col items-center">
+    <section className="w-full pt-7 sm:pt-10 border-b border-gray-200 bg-gradient-to-b from-white to-[rgba(232,235,239,0.175)]">
+      <div className="w-full px-4 sm:px-6 pb-5 max-w-[800px] mx-auto flex flex-col items-center gap-5 sm:gap-6">
         {/* Dynamic Headline */}
-        <h1 className="text-[32px] sm:text-[44px] lg:text-[56px] font-medium tracking-[-0.025em] leading-[1.06] text-[#111827] text-center">
+        <h1 className="m-0 text-[34px] sm:text-[44px] lg:text-[56px] font-medium tracking-[-0.025em] leading-[1.04] lg:leading-[1] text-[#1f2937] text-center">
           {current.headline}
         </h1>
 
-        {/* Segmented Role Tabs */}
-        <div
-          role="tablist"
-          aria-label="Search category"
-          className="mt-6 sm:mt-7 w-full max-w-[540px] rounded-2xl border border-gray-200/90 bg-[#F3F5F8] p-1 grid grid-cols-3"
-        >
-          {(Object.keys(TAB_CONFIG) as SearchTab[]).map((tabKey) => {
-            const tab = TAB_CONFIG[tabKey];
-            const isActive = activeTab === tabKey;
-            return (
-              <button
-                key={tabKey}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveTab(tabKey)}
-                className={`py-2.5 px-1.5 sm:px-3 rounded-xl text-[13.5px] sm:text-[15px] lg:text-[16px] font-medium flex items-center justify-center gap-1.5 transition-all ${
-                  isActive
-                    ? 'bg-white text-[#111827] shadow-sm'
-                    : 'text-[#374151] hover:text-[#111827]'
-                }`}
-              >
-                <span className="truncate">{tab.label}</span>
-                <span className="hidden md:inline text-[13px] lg:text-[14px] font-normal text-gray-400">
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Tablet & Desktop Search Pill */}
-        <form
-          onSubmit={handleSearch}
-          className="mt-5 w-full max-w-[740px] hidden md:flex items-center bg-white rounded-full border border-gray-200/90 shadow-[0_8px_24px_rgba(0,0,0,0.08)] p-2 pl-5"
-        >
-          <ComboboxSegment
-            label="Sport"
-            placeholder="Any sport"
-            value={sport}
-            options={SPORTS_LIST}
-            onChange={setSport}
-          />
-
-          <div className="h-9 w-px bg-gray-200 mx-1 shrink-0" />
-
-          {activeTab === 'athletes' ? (
-            <ComboboxSegment
-              label="Career Level"
-              placeholder="Any Level"
-              value={careerLevel}
-              options={PLAYER_CAREER_LEVELS.map((opt) => opt.label)}
-              onChange={setCareerLevel}
-            />
-          ) : activeTab === 'coaches' ? (
-            <ComboboxSegment
-              label="Grade"
-              placeholder="Any Grade"
-              value={coachGrade}
-              options={COACH_GRADES.map((opt) => opt.label)}
-              onChange={setCoachGrade}
-            />
-          ) : (
-            <ComboboxSegment
-              label="Level"
-              placeholder="Any level"
-              value={level}
-              options={LEVELS_LIST}
-              onChange={setLevel}
-            />
-          )}
-
-          <div className="h-9 w-px bg-gray-200 mx-1 shrink-0" />
-
-          <ComboboxSegment
-            label="Location"
-            placeholder="Any state"
-            value={location}
-            options={LOCATIONS_LIST}
-            onChange={setLocation}
-          />
-
-          <button
-            type="submit"
-            aria-label={`Search ${current.label.toLowerCase()}`}
-            className="w-[52px] h-[52px] shrink-0 rounded-full bg-black hover:bg-neutral-800 text-white flex items-center justify-center transition-colors ml-2"
+        <div className="w-full py-2 sm:py-4 flex flex-col gap-5 sm:gap-6 items-center">
+          {/* Segmented Role Tabs */}
+          <div
+            role="tablist"
+            aria-label="Search category"
+            className="w-[94%] sm:w-3/4 rounded-2xl border border-gray-200/90 bg-[rgba(232,235,239,0.25)] p-1 grid grid-cols-3 gap-1 sm:gap-3"
           >
-            <Search className="w-5 h-5" />
-          </button>
-        </form>
+            {(Object.keys(TAB_CONFIG) as SearchTab[]).map((tabKey) => {
+              const tab = TAB_CONFIG[tabKey];
+              const isActive = activeTab === tabKey;
+              return (
+                <button
+                  key={tabKey}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tabKey)}
+                  className={`p-2 rounded-xl text-[13.5px] sm:text-[15px] lg:text-[16px] font-medium flex items-center justify-center gap-1.5 transition-all ${
+                    isActive
+                      ? 'bg-white text-[#1f2937] shadow-sm'
+                      : 'text-[#374151] hover:text-[#1f2937]'
+                  }`}
+                >
+                  <span className="truncate">{tab.label}</span>
+                  <span className="hidden md:inline text-[13px] lg:text-[14px] font-normal text-gray-400">
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-        {/* Mobile Compact Pill Trigger */}
-        <button
-          type="button"
-          onClick={() => setMobileModalOpen(true)}
-          className="mt-5 w-full max-w-[460px] md:hidden flex items-center justify-between bg-white rounded-full border border-gray-200 shadow-lg py-2.5 pl-5 pr-2.5 text-left"
-        >
+          {/* Tablet & Desktop Search Pill */}
+          <form
+            onSubmit={handleSearch}
+            className="w-full hidden md:flex items-center bg-white rounded-full border border-gray-200 shadow-lg pr-3"
+          >
+            <ComboboxSegment
+              label="Sport"
+              placeholder="Any sport"
+              value={sport}
+              options={SPORTS_LIST}
+              onChange={setSport}
+            />
+
+            <div className="self-stretch w-px bg-gray-200 shrink-0" />
+
+            {activeTab === 'athletes' ? (
+              <ComboboxSegment
+                label="Career Level"
+                placeholder="Any Level"
+                value={careerLevel}
+                options={PLAYER_CAREER_LEVELS.map((opt) => opt.label)}
+                onChange={setCareerLevel}
+              />
+            ) : activeTab === 'coaches' ? (
+              <ComboboxSegment
+                label="Grade"
+                placeholder="Any Grade"
+                value={coachGrade}
+                options={COACH_GRADES.map((opt) => opt.label)}
+                onChange={setCoachGrade}
+              />
+            ) : (
+              <ComboboxSegment
+                label="Level"
+                placeholder="Any level"
+                value={level}
+                options={LEVELS_LIST}
+                onChange={setLevel}
+              />
+            )}
+
+            <div className="self-stretch w-px bg-gray-200 shrink-0" />
+
+            <ComboboxSegment
+              label="Location"
+              placeholder="Any state"
+              value={location}
+              options={LOCATIONS_LIST}
+              onChange={setLocation}
+            />
+
+            <button
+              type="submit"
+              aria-label={`Search ${current.label.toLowerCase()}`}
+              className="w-[52px] h-[52px] shrink-0 rounded-full bg-black hover:bg-neutral-800 text-white flex items-center justify-center transition-colors ml-2"
+            >
+              <Search className="w-5 h-5" />
+            </button>
+          </form>
+
+          {/* Mobile Compact Pill Trigger */}
+          <button
+            type="button"
+            onClick={() => setMobileModalOpen(true)}
+            className="w-full max-w-[460px] md:hidden flex items-center justify-between bg-white rounded-full border border-gray-200 shadow-lg py-2.5 pl-5 pr-2.5 text-left"
+          >
           <div className="min-w-0 pr-2">
             <div className="text-[15px] font-semibold text-[#111827]">{current.mobileLabel}</div>
             <div className="text-[13px] text-gray-500 truncate">
@@ -295,7 +296,8 @@ export const HeroSearch: React.FC = () => {
           <span className="w-[44px] h-[44px] rounded-full bg-black text-white flex items-center justify-center shrink-0">
             <Search className="w-5 h-5" />
           </span>
-        </button>
+          </button>
+        </div>
       </div>
 
       {/* Mobile Search Modal */}

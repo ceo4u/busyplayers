@@ -198,8 +198,8 @@ export const DiscoveryCarousels: React.FC = () => {
   const baseballAthletes = ATHLETES_CAROUSEL.slice(0, 8);
 
   return (
-    <section className="bg-white py-10 lg:py-14 px-4 sm:px-6">
-      <div className="max-w-[1290px] mx-auto flex flex-col gap-12 lg:gap-[54px]">
+    <section className="bg-white pt-10 pb-16 lg:pb-24 px-4 sm:px-6">
+      <div className="max-w-[1290px] mx-auto flex flex-col gap-[60px]">
         {/* 1. Players Carousel */}
         <div>
           <CarouselHeader
